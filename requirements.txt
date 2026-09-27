@@ -5,3 +5,4 @@ peft>=0.15,<1
 bitsandbytes>=0.45,<1
 pillow>=11,<13
 scikit-learn>=1.6,<2
+huggingface-hub>=0.31,<1
