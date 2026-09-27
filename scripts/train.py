@@ -18,6 +18,8 @@ def main():
     parser.add_argument("--lr", type=float, default=2e-4)
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--max-steps", type=int, default=-1,
+                        help="Use 2 for a quick GPU smoke test; -1 trains for --epochs")
     args = parser.parse_args()
     train = load_manifest(args.train, args.image_root)
     val = load_manifest(args.val, args.image_root)
@@ -53,7 +55,8 @@ def main():
     model.config.use_cache = False
     settings = TrainingArguments(output_dir=str(args.out), per_device_train_batch_size=1,
                                 per_device_eval_batch_size=1, gradient_accumulation_steps=8,
-                                num_train_epochs=args.epochs, learning_rate=args.lr,
+                                num_train_epochs=args.epochs, max_steps=args.max_steps,
+                                learning_rate=args.lr, gradient_checkpointing=True,
                                 bf16=dtype == torch.bfloat16, fp16=dtype == torch.float16,
                                 logging_steps=20, eval_strategy="epoch", save_strategy="epoch",
                                 save_total_limit=2, load_best_model_at_end=True,
@@ -61,7 +64,10 @@ def main():
                                 remove_unused_columns=False, report_to=[], seed=args.seed)
     trainer = Trainer(model=model, args=settings, train_dataset=train, eval_dataset=val,
                       data_collator=OneExampleCollator(processor, args.image_root, args.max_tokens))
+    torch.cuda.reset_peak_memory_stats()
     trainer.train()
+    print(f"Peak allocated GPU memory: {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB")
+    print(f"Peak reserved GPU memory: {torch.cuda.max_memory_reserved() / 2**30:.2f} GiB")
     trainer.save_model(str(args.out))
     processor.save_pretrained(str(args.out))
 

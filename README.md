@@ -18,13 +18,14 @@ Starter repository for a **reproducible feasibility study**: adapt `google/medge
 
 ## Run
 
-Python 3.11+ and an NVIDIA CUDA GPU are recommended. Dependencies and model APIs change; use the versions pinned in `requirements.txt` as a starting point and record exact package versions in experiments.
+Python 3.11+ and an NVIDIA CUDA GPU are recommended. Dependencies and model APIs change; `requirements.txt` contains version ranges, not an exact lockfile. Record exact package versions in experiments.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/prepare.py --csv data/records.csv --image-root data/images --out data/manifests
+python scripts/train.py --train data/manifests/train.jsonl --val data/manifests/val.jsonl --image-root data/images --out outputs/smoke --max-steps 2
 python scripts/train.py --train data/manifests/train.jsonl --val data/manifests/val.jsonl --image-root data/images --out outputs/medgemma-code
 python scripts/evaluate.py --manifest data/manifests/test.jsonl --image-root data/images --model google/medgemma-1.5-4b-it --out outputs/zero_shot.json
 python scripts/evaluate.py --manifest data/manifests/test.jsonl --image-root data/images --model google/medgemma-1.5-4b-it --adapter outputs/medgemma-code --out outputs/tuned.json
@@ -32,7 +33,7 @@ python scripts/evaluate.py --manifest data/manifests/test.jsonl --image-root dat
 
 `prepare.py` refuses missing files, unsupported labels, conflicting labels for the same record, and duplicate image paths across patients. It splits by patient (70/15/15, seeded) if no `split` column is supplied. To keep the official benchmark test, set every row's `split` explicitly (`train`, `val`, `test`) and provide stable `patient_id` for leakage checks. Its random split is *not stratified*; inspect class counts before training. CSV `image` paths cannot escape `--image-root`.
 
-Training uses 4-bit quantization and LoRA on language-layer projection modules, batch size 1, gradient accumulation 8, up to 2 epochs, and evaluation loss for checkpoint selection. It masks the user prompt in the loss. This is a starting configuration, not a validated optimal recipe. Save only the adapter. For an image-free control, add a separate text-only experiment with identical metadata and split.
+Training uses 4-bit quantization and LoRA on language-layer projection modules, batch size 1, gradient accumulation 8, gradient checkpointing, up to 2 epochs, and evaluation loss for checkpoint selection. It masks the user prompt in the loss. Start with `--max-steps 2`, watch `nvidia-smi`, and record the printed peak allocated/reserved memory. This is a starting configuration, not a validated optimal recipe. Save only the adapter. For an image-free control, add a separate text-only experiment with identical metadata and split.
 
 ## Reporting checklist
 
