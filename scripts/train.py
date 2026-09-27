@@ -1,9 +1,10 @@
 import argparse
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from codevlm.data import load_manifest
+from codevlm.data import audit_manifests, load_manifest, require_image_verified
 from codevlm.model import MODEL_ID, OneExampleCollator
 
 
@@ -20,13 +21,18 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max-steps", type=int, default=-1,
                         help="Use 2 for a quick GPU smoke test; -1 trains for --epochs")
+    parser.add_argument("--allow-weak-visit-labels", action="store_true",
+                        help="Exploratory engineering only; requires deterministic one-image-per-checkup")
     args = parser.parse_args()
     train = load_manifest(args.train, args.image_root)
     val = load_manifest(args.val, args.image_root)
     if not train or not val:
         raise ValueError("Both train and val require examples")
-    if {r["patient_id"] for r in train} & {r["patient_id"] for r in val}:
-        raise ValueError("Patient leakage between train and val")
+    require_image_verified(train + val, allow_weak=args.allow_weak_visit_labels)
+    print("Preflight:", audit_manifests({"train": train, "val": val}, args.image_root))
+    weak_used = any(r["label_provenance"] == "visit_label_weak" for r in train + val)
+    if weak_used:
+        print("EXPLORATORY ONLY: visit-level weak labels are not per-image diagnoses")
 
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
@@ -70,6 +76,11 @@ def main():
     print(f"Peak reserved GPU memory: {torch.cuda.max_memory_reserved() / 2**30:.2f} GiB")
     trainer.save_model(str(args.out))
     processor.save_pretrained(str(args.out))
+    (args.out / "research_scope.json").write_text(json.dumps({
+        "scope": "exploratory_weak_visit_labels" if weak_used else "expert_verified_per_image",
+        "single_image_not_original_code_benchmark": True,
+        "model": args.model,
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

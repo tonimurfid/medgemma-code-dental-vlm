@@ -1,3 +1,3 @@
-patient_id,record_id,image,label,source
-DEMO001,DEMO001_VISIT1,example-1.png,Caries,example
-DEMO002,DEMO002_VISIT1,example-2.png,Gingivitis,example
+patient_id,record_id,image,label,source,label_provenance,annotation_reference,class_rule,candidate_images
+DEMO001,DEMO001_VISIT1,example-1.png,Caries,example,image_expert_verified,example-annotation-1,single_confirmed_anomaly,
+DEMO002,DEMO002_VISIT1,example-2.png,Gingivitis,example,image_expert_verified,example-annotation-2,expert_primary_label,

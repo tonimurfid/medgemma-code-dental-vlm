@@ -42,7 +42,7 @@ def encode_example(processor, row, image_root: Path, max_tokens: int):
     if not (labels != -100).any():
         raise ValueError("No assistant tokens to train")
     # Trainer calls the model on one sample per batch; remove processor batch dim.
-    return {key: value.squeeze(0) if value.ndim and value.shape[0] == 1 else value
+    return {key: value.squeeze(0) if isinstance(value, torch.Tensor) and value.ndim and value.shape[0] == 1 else value
             for key, value in full.items()}
 
 
@@ -56,4 +56,9 @@ class OneExampleCollator:
         if len(rows) != 1:
             raise ValueError("This multimodal collator requires batch size 1")
         example = encode_example(self.processor, rows[0], self.image_root, self.max_tokens)
+        import torch
+
+        unexpected = [key for key, value in example.items() if not isinstance(value, torch.Tensor)]
+        if unexpected:
+            raise TypeError(f"Processor returned non-tensor model inputs: {unexpected}")
         return {key: value.unsqueeze(0) for key, value in example.items()}

@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from codevlm.data import LABELS, load_manifest
+from codevlm.data import LABELS, load_manifest, require_image_verified
 from codevlm.model import MODEL_ID, messages
 
 
@@ -22,10 +22,19 @@ def main():
     parser.add_argument("--adapter", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--max-new-tokens", type=int, default=24)
+    parser.add_argument("--allow-weak-visit-labels", action="store_true",
+                        help="Exploratory engineering only; metrics are not image-grounded performance")
     args = parser.parse_args()
+    adapter_scope = None
+    if args.adapter and (args.adapter / "research_scope.json").is_file():
+        adapter_scope = json.loads((args.adapter / "research_scope.json").read_text(encoding="utf-8"))
     rows = load_manifest(args.manifest, args.image_root)
     if not rows:
         raise ValueError("Empty manifest")
+    require_image_verified(rows, allow_weak=args.allow_weak_visit_labels)
+    weak_used = any(r["label_provenance"] == "visit_label_weak" for r in rows)
+    if weak_used:
+        print("EXPLORATORY ONLY: scores against visit labels are not image-grounded performance")
 
     import torch
     from peft import PeftModel
@@ -52,7 +61,10 @@ def main():
     true = [p["true"] for p in predictions]
     pred = [p["pred"] or "INVALID" for p in predictions]
     names = list(LABELS) + ["INVALID"]
-    result = {"n": len(rows), "invalid": Counter(pred)["INVALID"],
+    result = {"scope": "exploratory_weak_visit_labels" if weak_used else "expert_verified_per_image",
+              "adapter_training_scope": adapter_scope,
+              "single_image_not_original_code_benchmark": True,
+              "n": len(rows), "invalid": Counter(pred)["INVALID"],
               "accuracy": accuracy_score(true, pred),
               "balanced_accuracy": balanced_accuracy_score(true, pred),
               "macro_f1": f1_score(true, pred, labels=list(LABELS), average="macro", zero_division=0),
