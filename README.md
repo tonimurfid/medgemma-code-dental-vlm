@@ -38,6 +38,8 @@ python scripts/preflight_six_class.py --processor
 python scripts/train_six_class.py --max-steps 2 --out outputs/smoke_six_class
 ```
 
+**Observed two-view subset (2026-10-07):** 1,941 train visits / 1,479 patients; 309 validation visits / 237 patients; 600 test visits / 572 patients. Test contains 100 visits per canonical class. Train is imbalanced (e.g., 1,039 gingivitis visits versus 70 Class III malocclusion visits), and two-view selection omits views for 1,348 train visits. Report macro F1 and balanced accuracy; do not use raw accuracy alone. If processor loading returns 401 for `google/medgemma-1.5-4b-it`, sign into the model page with the intended Hugging Face account, review/accept its access terms there, then use `hf auth login` and `hf auth whoami` on the server. Do not put access tokens in the repository.
+
 A successful two-step run confirms the model/processor/QLoRA forward and backward path on this GPU; it does **not** estimate model quality. Check the peak allocated/reserved VRAM printed by the script. The model and processor paths have not yet been run with a real COde image on an A100, so report failures rather than starting a full epoch. For a later four-view experiment, rerun preparation with `--max-images 4`, repeat processor and GPU smoke tests, and keep the resulting `data/six_class/summary.json`. Do not run the original `scripts/train.py` on these visit manifests. Full validation/test evaluation and visit-level performance metrics still need implementation and verification before claiming results.
 
 ## Run
