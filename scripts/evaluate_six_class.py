@@ -84,6 +84,8 @@ def main():
         if number % 25 == 0:
             print(f"Evaluated {number}/{len(records)} visits", flush=True)
     metrics = summarize(results)
+    if args.limit:
+        print("DEBUG SUBSET: these are the first N visits, may omit classes, and metrics must not be interpreted as model quality.")
     payload = {"scope": "visit_derived_weak_labels", "split": args.split,
                "partial_debug_run": bool(args.limit), "model": args.model,
                "adapter": str(args.adapter) if args.adapter else None,
