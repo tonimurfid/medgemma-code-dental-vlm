@@ -24,6 +24,22 @@ After extraction, run `python scripts/audit_official.py` and inspect its aggrega
 
 The official classification JSON uses `messages` plus a variable-length `images` list (0–14 images observed). The included `prepare.py`, `train.py`, and `evaluate.py` implement a separate **single-image, expert-verified** task; do not pass the official JSON directly to them or reinterpret checkup labels as image labels. A visit-level multi-image adapter, explicit target mapping, and patient-disjoint resplit are required before training on the released classification files. Some model processors may limit the number of images or context length, so profile a representative high-image-count example before choosing a cap and document any omission rule. Keep the 600 official test visits out of tuning. Map each JSON example to a checkup and patient ID, remove official-train examples from all patients represented in the official test set, and split the remaining patients into train/validation before fitting.
 
+## Six-class visit-level pilot (patient-disjoint corrected protocol)
+
+The six test conditions occur in English and Chinese. `scripts/prepare_six_class.py` maps both languages to six canonical **English** labels, retains only exact singleton targets, chooses one example per checkup (the available image subset with most views), and resolves actual files under `Images/`. It excludes mixed-target checkups, uses a fixed English image-only question, and selects up to `--max-images` views evenly across the original list. This is a **visit-derived weak-label task**: diagnoses came from visit notes, are not verified as visible in each selected image, and the view cap may hide findings. It is a different training protocol from the original Qwen paper, and the 600 test visits stay untouched until evaluation.
+
+```bash
+git pull
+# After accepting MedGemma terms on Hugging Face, authenticate on this server:
+hf auth login
+python scripts/prepare_six_class.py --max-images 2
+python scripts/preflight_six_class.py --processor
+# Only after processor preflight succeeds and GPU is available:
+python scripts/train_six_class.py --max-steps 2 --out outputs/smoke_six_class
+```
+
+A successful two-step run confirms the model/processor/QLoRA forward and backward path on this GPU; it does **not** estimate model quality. Check the peak allocated/reserved VRAM printed by the script. The model and processor paths have not yet been run with a real COde image on an A100, so report failures rather than starting a full epoch. For a later four-view experiment, rerun preparation with `--max-images 4`, repeat processor and GPU smoke tests, and keep the resulting `data/six_class/summary.json`. Do not run the original `scripts/train.py` on these visit manifests. Full validation/test evaluation and visit-level performance metrics still need implementation and verification before claiming results.
+
 ## Run
 
 Use `uv` to create a Python 3.11 environment and an NVIDIA CUDA GPU for training. Your system Python can remain at 3.10; `uv venv --python 3.11` can install Python 3.11 if needed. Dependencies and model APIs change; `requirements.txt` contains version ranges, not an exact lockfile. Record exact package versions in experiments.
