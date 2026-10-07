@@ -79,6 +79,60 @@ The model/PEFT forward path and peak VRAM **have not been GPU smoke-tested**. Th
 - Record hardware, peak memory, wall time, random seeds, package versions, model revision, and data revision.
 - COde is single-center; a patient split measures within-center generalization, **not** cross-site robustness. No claim of zero pretraining overlap is possible without full disclosure of pretraining data.
 
+## Target Conference
+
+_Last checked: 7 October 2026. Rankings below use **ICORE2026** and refer to the main conference series; a workshop paper does not automatically inherit its parent conference's rank. Venue fit and priority are project planning judgments, not acceptance predictions._
+
+### Submission strategy
+
+- **Primary working target: ICIP 2027 (B).** Develop a rigorous dental image analysis study with strong visual baselines, patient-disjoint evaluation, and controlled experiments on view selection and parameter-efficient adaptation.
+- **Medical research stretch target: MICCAI 2027 (A).** Prioritize this if the study produces a substantive methodological contribution or a rigorous evaluation with useful new findings about medical VLMs.
+- **Multimodal methods stretch target: ICME 2027 (A).** Prioritize this if the contribution becomes a generalizable method for combining multiple images and clinical text. The current pilot is image-only with a fixed question; clinical-text experiments are planned extensions, not implemented results.
+- **Near-term alternative: ICPRAM 2027 (C).** Consider only if a complete, defensible paper is ready before its second-stage deadline. A successful smoke test alone is not a submission-ready study.
+
+A candidate research question is: **When do multiple dental views and clinical context add value to a medical VLM beyond strong visual and text-only baselines?** The clinical-context part requires an additional protocol and leakage audit. Since COde labels originate from clinical notes, using those same notes as input may expose the answer directly; define what information is available at prediction time and exclude diagnosis-revealing text.
+
+### Venue shortlist and ICORE ranking
+
+| Venue | Full conference name | ICORE2026 | Fit for this project | Planning role |
+| --- | --- | --- | --- | --- |
+| MICCAI | Medical Image Computing and Computer-Assisted Intervention | A | Medical foundation models, VLM evaluation, computer-aided diagnosis, multimodal clinical information | Medical research stretch target |
+| ICME | IEEE International Conference on Multimedia and Expo | A | Multi-image representation, image-text integration, multimodal learning methods | Multimodal methods stretch target |
+| ICIP | IEEE International Conference on Image Processing | B | Dental image analysis, classification, view selection, efficient adaptation and visual evaluation | Primary working target |
+| ACCV | Asian Conference on Computer Vision | B | Vision and language, biomedical image analysis, broadly useful computer vision methods | Future-cycle alternative |
+| ICPR | International Conference on Pattern Recognition | B | Classification, class imbalance, learning methods and controlled empirical comparisons | Future-cycle alternative |
+| ICPRAM | International Conference on Pattern Recognition Applications and Methods | C | Applied pattern recognition and reproducible experimental studies | Near-term alternative |
+
+Ranking sources: [MICCAI](https://portal.core.edu.au/conf-ranks/1607/), [ACCV](https://portal.core.edu.au/conf-ranks/167/), [ICPR](https://portal.core.edu.au/conf-ranks/1169/), [ICME and ICPRAM](https://portal.core.edu.au/conf-ranks/?by=all&page=16&sort=dfor1&source=all), and [ICIP](https://portal.core.edu.au/conf-ranks/?by=all&page=31&sort=afor1&source=all). Select **ICORE2026** when checking the portal; older ranking editions may differ.
+
+### Dates, locations and submission status
+
+| Edition | Location | Conference dates | Paper deadline / status as of 7 October 2026 | Official source |
+| --- | --- | --- | --- | --- |
+| MICCAI 2027 | Auckland, New Zealand | 26 September–1 October 2027 | Paper deadline **to be announced** by the MICCAI Society; do not treat third-party estimates as confirmed | [MICCAI Society upcoming conferences](https://miccai.org/upcoming-conferences/) |
+| ICME 2027 | Xiamen, China | 13–17 July 2027 | Event dates confirmed by IEEE CASS; paper deadline **not yet verified** | [IEEE CASS event listing](https://ieee-cas.org/event/conference/2027-ieee-international-conference-multimedia-expo-icme) |
+| ICIP 2027 | Singapore | 29 November–3 December 2027 | **31 March 2027**, listed by IEEE Signal Processing Society; deadline timezone not verified | [IEEE SPS deadline listing](https://signalprocessingsociety.org/events/2027-ieee-international-conference-image-processing-icip), [conference website](https://2027.ieeeicip.org/) |
+| ICPRAM 2027 | Valletta, Malta | 20–22 February 2027 | Second-stage position / regular papers: **22 October 2026, AoE**; first-stage deadline has expired | [Important dates](https://icpram.scitevents.org/ImportantDates.aspx), [call for papers](https://icpram.scitevents.org/CallForPapers.aspx?y=2027), [venue information](https://icpram.scitevents.org/VisaInformation.aspx) |
+| ACCV 2026 | Osaka, Japan | 14–18 December 2026 | Main-paper deadline **5 July 2026, 23:59 GMT** has passed; retain the series for future planning | [Official call for papers](https://accv2026.org/submissions/) |
+| ICPR 2026 | Lyon, France | 17–22 August 2026 | Conference already held; retain the series for future planning | [Official conference website](https://icpr2026.org/) |
+
+ICPRAM's official site states that remote presentation is exceptionally permitted when a speaker cannot travel; confirm eligibility with the organizer rather than assuming unrestricted online participation. See the [official conference page](https://icpram.scitevents.org/?y=2027).
+
+Registration fees, travel funding, page limits, submission formats, and attendance requirements for each target have not been verified here. Check the relevant edition's call for papers before submission. Recheck deadlines when the submission system opens.
+
+### What the paper needs before submission
+
+The repository currently establishes an engineering feasibility pilot. Adapting MedGemma with QLoRA to COde is not, by itself, a novelty claim: the original COde study already evaluates adapted VLMs.
+
+- **Explicit task definition:** describe six-class singleton selection, visit-derived weak labels, bilingual label mapping, corrected patient-disjoint splitting, and the difference from the original benchmark.
+- **Strong baselines:** majority class, zero-shot MedGemma, adapted MedGemma, and a competitive visual encoder such as MedSigLIP. Compare published Qwen results only when modalities, populations and evaluation protocols match.
+- **Controlled ablations:** one versus two versus additional views, view-selection rules, class-imbalance treatment, and adaptation settings. Add text-only and image-plus-text controls only after implementing and auditing the clinical-text protocol.
+- **Reliable evaluation:** select checkpoints and prompts on validation; evaluate the locked test set only for final comparisons. Report macro F1, balanced accuracy, per-class performance, confusion matrices, invalid output rate, multiple training seeds, and patient-level uncertainty estimates.
+- **Evidence-grounding analysis:** investigate whether the selected images support each condition, report omitted views, and use expert review where available. Do not equate visit labels with verified image-visible diagnoses.
+- **Reproducibility and limits:** record dataset/model revisions, package versions, trainable parameters, runtime and memory; release reproducible code and aggregate results without committing patient data. Limit generalization claims to the single-center setting actually evaluated.
+
+For MICCAI, relevant official subject areas explicitly include **Multimodal Models / LLMs / VLMs**, foundation models, computer-aided diagnosis, and evaluation / benchmarking / reproducibility: [MICCAI 2026 subject areas](https://papers.miccai.org/miccai-2026/categories/). ACCV explicitly lists **Biomedical Image Analysis** and **Vision and Language** in its [call for papers](https://accv2026.org/submissions/).
+
 ## References
 
 - Lv H, Haq I, et al. **A benchmark multimodal oro-dental dataset for large vision-language models.** *Scientific Data* (2026). DOI: [10.1038/s41597-026-07342-9](https://doi.org/10.1038/s41597-026-07342-9). Original Qwen-VL baselines and COde benchmark.
