@@ -10,7 +10,7 @@ import csv
 import json
 import random
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 
@@ -69,6 +69,25 @@ def check_disjoint(splits):
             raise ValueError(f"Image-path overlap: {first}/{second}")
 
 
+def target_counts(items):
+    labels = Counter()
+    multi = 0
+    targets = set()
+    for example in items:
+        answers = [message.get("content") for message in example["messages"]
+                   if message.get("role") == "assistant"]
+        if len(answers) != 1 or not isinstance(answers[0], str):
+            raise ValueError("Expected exactly one textual assistant target per example")
+        targets.add(answers[0])
+        parts = [part.strip() for part in answers[0].split(",") if part.strip()]
+        if not parts:
+            raise ValueError("Empty classification target")
+        multi += len(parts) > 1
+        labels.update(set(parts))
+    return {"distinct_target_strings": len(targets), "multi_label_examples": multi,
+            "labels": dict(sorted(labels.items()))}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("data/raw/extracted"))
@@ -104,7 +123,8 @@ def main():
         "train_examples_quarantined_for_test_patient_overlap": len(quarantined),
         "splits": {name: {"examples": len(items),
                            "patients": len({x["patient_id"] for x in items}),
-                           "checkups": len({x["checkup_id"] for x in items})}
+                           "checkups": len({x["checkup_id"] for x in items}),
+                           "targets": target_counts(items)}
                    for name, items in splits.items()},
     }
     args.out.mkdir(parents=True, exist_ok=True)
