@@ -12,18 +12,19 @@ Starter repository for a **reproducible feasibility study**: adapt `google/medge
 ## Data and access
 
 1. Read the [COde paper](https://doi.org/10.1038/s41597-026-07342-9) and [dataset card](https://huggingface.co/datasets/zirak-ai/COde). Run `python scripts/download_code.py --agreement-only`, read the downloaded agreement PDF, then run `python scripts/download_code.py --extract` on a machine with sufficient disk space. It downloads the official ZIP, records the exact dataset revision and SHA-256 checksums, summarizes archive structure, and safely extracts to `data/raw/extracted`. It does not accept any terms for you. **Do not commit images, patient records, reports, or access tokens.**
-2. Accept [MedGemma's model terms](https://huggingface.co/google/medgemma-1.5-4b-it) with your own Hugging Face account, then `huggingface-cli login` (or set `HF_TOKEN` outside the repository).
+2. Accept [MedGemma's model terms](https://huggingface.co/google/medgemma-1.5-4b-it) with your own Hugging Face account, then `hf auth login` (or set `HF_TOKEN` outside the repository).
 3. Audit COde's extracted files and the official `train-cls`/`test-cls` tasks. The full ZIP layout and six-class disease mapping have not been validated in this repository. Establish an inclusion rule for visits with multiple diseases and confirm exactly how each of the six class names maps to the source diagnoses. For **this one-image code**, have an expert verify the selected label against the actual image and record its annotation reference. Make a CSV with `patient_id,record_id,image,label,label_provenance,annotation_reference,class_rule,candidate_images`; `record_id` must be a stable checkup ID, and `image` is relative to a local image root. `label_provenance` is `image_expert_verified` for genuinely reviewed images or `visit_label_weak` for an exploratory engineering run. The class rule for verified images is `single_confirmed_anomaly` (the only target among the six) or `expert_primary_label` (expert-designated primary target; report coexisting findings). Record the expert review source in `annotation_reference`; this field is a **provenance declaration, not automated proof**. For weak visit labels, enter all available image paths from the checkup in `candidate_images` separated with `|`, and choose the lexicographically first path for `image`; only one row per checkup is allowed. This is a deterministic software check, not proof that every candidate image was listed. For expert-verified rows `candidate_images` can be empty. Optionally add `source`. See `examples/records.csv` for the contract only; its files and annotations are placeholders.
 4. If the official test set cannot be reliably mapped to patient identities, create a new patient-level holdout and describe the difference from the paper. Do not reuse patient IDs between train and test.
 
 ## Run
 
-Python 3.11+ and an NVIDIA CUDA GPU are recommended. Dependencies and model APIs change; `requirements.txt` contains version ranges, not an exact lockfile. Record exact package versions in experiments.
+Use `uv` to create a Python 3.11 environment and an NVIDIA CUDA GPU for training. Your system Python can remain at 3.10; `uv venv --python 3.11` can install Python 3.11 if needed. Dependencies and model APIs change; `requirements.txt` contains version ranges, not an exact lockfile. Record exact package versions in experiments.
 
 ```bash
-python -m venv .venv
+uv venv --python 3.11
 source .venv/bin/activate
-pip install -r requirements.txt
+uv pip install -r requirements.txt
+python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'No CUDA GPU')"
 python scripts/download_code.py --agreement-only
 # After personally reviewing data/raw/Data Usage Agreement.pdf:
 python scripts/download_code.py --extract
