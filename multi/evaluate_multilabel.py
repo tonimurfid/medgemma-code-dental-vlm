@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Evaluate six-target visit-level predictions; test is exploratory after pilot reuse."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from preflight_multilabel import check
+from visit_multilabel import CLASSES, messages, parse
+
+
+def summarize(records):
+    from sklearn.metrics import f1_score, precision_score, recall_score
+
+    true = [[int(name in r["true"]) for name in CLASSES] for r in records]
+    pred = [[int(name in (r["prediction"] or [])) for name in CLASSES] for r in records]
+    valid = [r["prediction"] is not None for r in records]
+    return {"visits": len(records), "patients": len({r["patient_id"] for r in records}),
+            "exact_set_accuracy": sum(ok and a == b for ok, a, b in zip(valid, true, pred)) / len(records),
+            "macro_f1": f1_score(true, pred, average="macro", zero_division=0),
+            "micro_f1": f1_score(true, pred, average="micro", zero_division=0),
+            "per_class_f1": dict(zip(CLASSES, f1_score(true, pred, average=None, zero_division=0))),
+            "per_class_precision": dict(zip(CLASSES, precision_score(true, pred, average=None, zero_division=0))),
+            "per_class_recall": dict(zip(CLASSES, recall_score(true, pred, average=None, zero_division=0))),
+            "invalid_count": valid.count(False), "invalid_rate": valid.count(False) / len(records)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--split", choices=("val", "test"), default="val")
+    parser.add_argument("--manifest-dir", type=Path, default=Path("data/multilabel"))
+    parser.add_argument("--image-root", type=Path, default=Path("data/raw/extracted"))
+    parser.add_argument("--model", default="google/medgemma-1.5-4b-it")
+    parser.add_argument("--adapter", type=Path, required=True)
+    parser.add_argument("--out", type=Path, default=Path("outputs/multilabel_val.json"))
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--max-new-tokens", type=int, default=72)
+    args = parser.parse_args()
+    if args.limit < 0 or args.max_new_tokens < 1:
+        parser.error("Invalid limit or generation length")
+    scope = json.loads((args.adapter / "research_scope.json").read_text(encoding="utf-8"))
+    if scope.get("task") != "six_target_multilabel_set_generation":
+        raise ValueError("Adapter is not from this multi-label task")
+    rows = check(args.image_root.resolve(strict=True), args.manifest_dir)[args.split]
+    if args.limit:
+        rows = rows[:args.limit]
+
+    import torch
+    from peft import PeftModel
+    from transformers import AutoModelForImageTextToText, AutoProcessor
+
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA required")
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    processor = AutoProcessor.from_pretrained(args.model)
+    model = AutoModelForImageTextToText.from_pretrained(args.model, torch_dtype=dtype, device_map="auto")
+    model = PeftModel.from_pretrained(model, str(args.adapter))
+    model.eval()
+    predictions = []
+    for number, row in enumerate(rows, 1):
+        prompt = messages(row, args.image_root)
+        inputs = processor.apply_chat_template(prompt, add_generation_prompt=True, tokenize=True,
+                                               return_dict=True, return_tensors="pt").to(model.device)
+        with torch.inference_mode():
+            generated = model.generate(**inputs, max_new_tokens=args.max_new_tokens, do_sample=False,
+                                       pad_token_id=processor.tokenizer.eos_token_id)
+        raw = processor.decode(generated[0, inputs["input_ids"].shape[-1]:], skip_special_tokens=True)
+        predictions.append({"patient_id": row["patient_id"], "checkup_id": row["checkup_id"],
+                            "true": row["labels"], "prediction": parse(raw), "raw": raw})
+        if number % 25 == 0:
+            print(f"Evaluated {number}/{len(rows)} visits", flush=True)
+    metrics = summarize(predictions)
+    payload = {"scope": "visit_derived_weak_labels", "task": "six_target_multilabel_set_generation",
+               "split": args.split, "partial_debug_run": bool(args.limit),
+               "test_reused_after_prior_six_class_pilot": args.split == "test",
+               "adapter": str(args.adapter), "metrics": metrics, "predictions": predictions}
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(metrics, indent=2))
+    print("Local predictions contain patient/checkup IDs; do not commit.")
+
+
+if __name__ == "__main__":
+    main()
