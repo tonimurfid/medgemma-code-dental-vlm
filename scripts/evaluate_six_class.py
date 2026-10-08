@@ -71,6 +71,7 @@ def main():
 
         model = PeftModel.from_pretrained(model, str(args.adapter))
     model.eval()
+    print(f"Evaluation split: {args.split}; adapter: {args.adapter if args.adapter else 'ZERO-SHOT'}; output: {args.out}", flush=True)
     results = []
     for number, row in enumerate(records, start=1):
         prompt = chat_for_visit(row, args.image_root)
