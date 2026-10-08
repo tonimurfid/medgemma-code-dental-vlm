@@ -162,3 +162,23 @@ For MICCAI, relevant official subject areas explicitly include **Multimodal Mode
 - [Original COde code](https://github.com/zirak-ai/COde). Preprocessing, SFT settings, and evaluation implementation.
 
 This repository is research software, not a clinical diagnostic device.
+
+
+## Expanded six-target multi-label experiment (exploratory)
+
+The two-view six-class pilot has already trained on its entire **1,941-visit single-target train subset**. Its locked 600-visit test result with square-root inverse class sampling was 0.617 balanced accuracy and 0.612 macro F1. The following **separate** experiment uses more eligible classification visits by predicting a *set* of six canonical conditions per checkup. It is not the same task or a direct comparison to the earlier single-label scores.
+
+The new `multi/` pipeline collapses augmented JSON examples into one visit, maps English/Chinese aliases for the six targets, retains co-occurring targets, and preserves all visits with images and consistent six-target labels across augmented examples. Diagnoses outside the six targets are counted but not emitted in the prompt or target. An empty six-target set receives the explicit answer `None of the six`. Treating an unmentioned one of the six targets as absent is an **annotation assumption**, not expert-confirmed image-level absence. Labels are derived from visit notes; image visibility is unknown. Inspect `data/multilabel/summary.json` before any GPU training; the exact usable count and target frequencies cannot be inferred from the previous single-target subset. The same corrected patient-disjoint official manifests and 600 test visits are retained. The six-class test was already viewed while developing this project, so subsequent multi-label test results are **exploratory**, not an untouched confirmatory evaluation. Use a new independent holdout or external data for final claims.
+
+On the server, in the existing `uv` environment with the COde archive and authorized MedGemma access:
+
+```bash
+git pull
+python multi/prepare_multilabel.py --max-images 2
+python multi/preflight_multilabel.py --processor
+python multi/train_multilabel.py --max-steps 2 --out outputs/multilabel_smoke
+python multi/train_multilabel.py --epochs 2 --out outputs/multilabel_2view
+python multi/evaluate_multilabel.py --split val --adapter outputs/multilabel_2view --out outputs/multilabel_val.json
+```
+
+Inspect preparation counts, especially `conflicting_target_sets`, `no_six_target`, `multi_target`, per-class positives, and visits with other diagnoses. Stop if target mapping or image selection looks implausible. The two-step smoke run checks GPU compatibility; run the full training only if it succeeds. The trainer uses QLoRA on language layers, one visit per batch, eight-step gradient accumulation, validation-loss checkpoint selection and two epochs. The evaluator reports exact-set accuracy, micro/macro F1, per-class precision/recall/F1, and invalid-output rate. Invalid generated sets count as empty predictions for F1 and as incorrect for exact-set accuracy. Neither this task nor the original pilot establishes image-grounded clinical diagnosis without expert review. Keep JSONL manifests and prediction files local because they contain patient/checkup IDs.
