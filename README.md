@@ -44,6 +44,28 @@ python scripts/train_six_class.py --max-steps 2 --out outputs/smoke_six_class
 
 A successful two-step run confirms the model/processor/QLoRA forward and backward path on this GPU; it does **not** estimate model quality. Check the peak allocated/reserved VRAM printed by the script. The model and processor paths have not yet been run with a real COde image on an A100, so report failures rather than starting a full epoch. For a later four-view experiment, rerun preparation with `--max-images 4`, repeat processor and GPU smoke tests, and keep the resulting `data/six_class/summary.json`. Do not run the original `scripts/train.py` on these visit manifests. The visit-level evaluation script has been added but has only passed local metric/parser tests; its real MedGemma generation path still needs GPU verification. Patient-level confidence intervals, alternative view caps, class-imbalance strategies, and a final locked test analysis remain to be implemented before research claims.
 
+## Two-view validation pilot and class sampling
+
+The 309-visit patient-disjoint validation split (237 patients) gave the following early results at seed 42. These are visit-derived labels, not image-verified diagnoses; they do not establish generalization to other centers.
+
+| Model | Accuracy | Balanced accuracy | Macro F1 | Invalid outputs |
+| --- | ---: | ---: | ---: | ---: |
+| Zero-shot MedGemma | 0.197 | 0.218 | 0.115 | 42/309 |
+| Two-epoch natural-sampling QLoRA | 0.809 | 0.387 | 0.396 | 0/309 |
+
+The tuned model predicted Gingivitis or Tooth Structure Loss in **295/309** visits and never predicted Class III Malocclusion. Train contains 1,039 Gingivitis visits versus only 70 Class III visits. Accuracy alone obscures this imbalance; the balanced accuracy and per-class confusion matrix are primary checks. A majority-Gingivitis predictor has 173/309 = 0.560 validation accuracy and 1/6 = 0.167 balanced accuracy.
+
+The training script now supports `--sampling natural` (baseline), `sqrt_inverse` (recommended next ablation), and `inverse` (stronger balancing). Sampling draws `len(train)` visits with replacement per epoch, with per-visit probability proportional to class count raised to -0.5 or -1.0. Run the new sampler through a two-step GPU smoke test before its full two-epoch comparison:
+
+```bash
+git pull
+python scripts/train_six_class.py --sampling sqrt_inverse --max-steps 2 --out outputs/smoke_sqrt
+python scripts/train_six_class.py --sampling sqrt_inverse --epochs 2 --out outputs/six_class_sqrt_2view
+python scripts/evaluate_six_class.py --split val --adapter outputs/six_class_sqrt_2view --out outputs/val_sqrt.json
+```
+
+Compare all variants on the identical validation manifest and fixed English prompt. Keep the balanced 600-visit test set untouched while choosing the protocol. Also evaluate an image-ablated or shuffled-image control before claiming image-grounded recognition; the current task uses weak visit-derived labels and may learn class priors. The class-balanced run may repeatedly sample scarce visits and overfit, so report patient counts and variability over seeds before any publication claim.
+
 ## Run
 
 Use `uv` to create a Python 3.11 environment and an NVIDIA CUDA GPU for training. Your system Python can remain at 3.10; `uv venv --python 3.11` can install Python 3.11 if needed. Dependencies and model APIs change; `requirements.txt` contains version ranges, not an exact lockfile. Record exact package versions in experiments.
