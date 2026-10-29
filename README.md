@@ -174,11 +174,16 @@ On the server, in the existing `uv` environment with the COde archive and author
 
 ```bash
 git pull
-python multi/prepare_multilabel.py --max-images 2
-python multi/preflight_multilabel.py --processor
-python multi/train_multilabel.py --max-steps 2 --out outputs/multilabel_smoke
-python multi/train_multilabel.py --epochs 2 --out outputs/multilabel_2view
-python multi/evaluate_multilabel.py --split val --adapter outputs/multilabel_2view --out outputs/multilabel_val.json
+python multi/prepare_multilabel.py --max-images 2 --out data/multilabel_v2
+python multi/compare_multilabel_manifests.py
+python multi/preflight_multilabel.py --manifest-dir data/multilabel_v2 --processor
+python multi/train_multilabel.py --manifest-dir data/multilabel_v2 --max-steps 2 --out outputs/multilabel_v2_smoke
+python multi/train_multilabel.py --manifest-dir data/multilabel_v2 --epochs 2 --out outputs/multilabel_v2_2view
+python multi/evaluate_multilabel.py --manifest-dir data/multilabel_v2 --split val --adapter outputs/multilabel_v2_2view --out outputs/multilabel_v2_val.json
 ```
 
 Inspect preparation counts, especially `conflicting_target_sets`, `no_six_target`, `multi_target`, per-class positives, and visits with other diagnoses. Stop if target mapping or image selection looks implausible. The two-step smoke run checks GPU compatibility; run the full training only if it succeeds. The trainer uses QLoRA on language layers, one visit per batch, eight-step gradient accumulation, validation-loss checkpoint selection and two epochs. The evaluator reports exact-set accuracy, micro/macro F1, per-class precision/recall/F1, and invalid-output rate. Invalid generated sets count as empty predictions for F1 and as incorrect for exact-set accuracy. Neither this task nor the original pilot establishes image-grounded clinical diagnosis without expert review. Keep JSONL manifests and prediction files local because they contain patient/checkup IDs.
+
+### Label parser revision (29 October 2026)
+
+Preparation now uses `label_text_v2`: Unicode/whitespace/case normalization and removal of exactly one reviewed affirmative list header at the beginning of an answer. The 104 header templates in `multi/label_headers.json` were reviewed from the training-only aggregate audit. No clinical synonym expansion or fuzzy substring mapping is performed. Class I/II malocclusion, periodontitis and Kennedy class III edentulism remain outside their non-equivalent six-target labels. On the supplied audit, 127 previously unmapped component strings become recognizable targets; their visit frequencies overlap and cannot establish a count of uniquely recovered visits. Rebuild on the server and compare manifests to establish actual changes, including conflict resolution. Preparation defaults to `data/multilabel_v2`; training/evaluation still require the explicit `--manifest-dir` above. Do not overwrite old adapters. Inspect comparison counts before a new GPU run. This repair does not establish image visibility, confirm negative labels, or solve scarce multi-target examples. The old validation contained 34 multi-target visits and the model emitted no multi-target predictions; do not describe the pilot as demonstrated multi-label recognition.
