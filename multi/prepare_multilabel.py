@@ -16,6 +16,7 @@ from visit_multilabel import CLASSES
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from prepare_six_class import ALIASES, image_index, pick_evenly, resolve_paths, target
+from label_parsing import VERSION, parse_target
 
 
 def load(path):
@@ -24,10 +25,8 @@ def load(path):
 
 
 def canonical(example):
-    parts = [part.strip() for part in target(example).split(",")]
-    if not parts or any(not part for part in parts):
-        raise ValueError("Empty or malformed diagnosis component")
-    return tuple(name for name in CLASSES if any(ALIASES.get(part) == name for part in parts)), tuple(sorted(set(parts) - set(ALIASES)))
+    labels, unknown, _ = parse_target(target(example))
+    return labels, unknown
 
 
 def prepare(manifest_dir, root, max_images):
@@ -80,6 +79,7 @@ def prepare(manifest_dir, root, max_images):
                                   "negative_assumption": "unmentioned canonical target treated as absent in visit annotations",
                                   "view_selection": "longest augmented subset, evenly spaced original order",
                                   "max_images": max_images,
+                                  "label_parser": VERSION,
                                   "test_reused_after_six_class_pilot": True}, "splits": audit}
 
 
@@ -87,7 +87,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest-dir", type=Path, default=Path("data/official_splits"))
     parser.add_argument("--image-root", type=Path, default=Path("data/raw/extracted"))
-    parser.add_argument("--out", type=Path, default=Path("data/multilabel"))
+    parser.add_argument("--out", type=Path, default=Path("data/multilabel_v2"))
     parser.add_argument("--max-images", type=int, default=2)
     args = parser.parse_args()
     if args.max_images < 1:
