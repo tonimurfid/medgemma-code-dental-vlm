@@ -45,6 +45,7 @@ def main():
     parser.add_argument("--model", default="google/medgemma-1.5-4b-it")
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--processor", action="store_true")
+    parser.add_argument("--answer-format", choices=("set", "binary"), default="set")
     args = parser.parse_args()
     data = check(args.image_root.resolve(strict=True), args.manifest_dir)
     for split, rows in data.items():
@@ -59,7 +60,7 @@ def main():
             examples = [min(rows, key=lambda r: len(r["images"])), max(rows, key=lambda r: len(r["images"]))]
             examples += [next((r for r in rows if len(r["labels"]) > 1), rows[0])]
             for row in examples:
-                encoded = encode(processor, row, args.image_root, args.max_tokens)
+                encoded = encode(processor, row, args.image_root, args.max_tokens, args.answer_format)
                 print(split, "images", len(row["images"]), "targets", len(row["labels"]),
                       "tokens", encoded["input_ids"].shape[-1])
     print("Preflight passed; visit-derived labels are not image-verified.")
