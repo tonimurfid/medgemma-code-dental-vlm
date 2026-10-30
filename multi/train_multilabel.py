@@ -22,6 +22,7 @@ def main():
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max-steps", type=int, default=-1)
+    parser.add_argument("--answer-format", choices=("set", "binary"), default="set")
     args = parser.parse_args()
     if args.epochs <= 0 or args.max_tokens < 1:
         parser.error("Epochs and max tokens must be positive")
@@ -64,7 +65,7 @@ def main():
     )
     trainer = Trainer(model=model, args=config, train_dataset=rows["train"],
                       eval_dataset=None if smoke else rows["val"],
-                      data_collator=Collator(processor, args.image_root, args.max_tokens))
+                      data_collator=Collator(processor, args.image_root, args.max_tokens, args.answer_format))
     torch.cuda.reset_peak_memory_stats()
     trainer.train()
     print(f"Peak allocated GPU memory: {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB")
@@ -74,6 +75,7 @@ def main():
     (args.out / "research_scope.json").write_text(json.dumps({
         "task": "six_target_multilabel_set_generation", "scope": "visit_derived_weak_labels",
         "model": args.model, "manifest_dir": str(args.manifest_dir),
+        "answer_format": args.answer_format,
         "smoke_run": smoke, "seed": args.seed, "epochs": args.epochs,
         "best_checkpoint_selected_by": "validation_loss" if not smoke else None,
         "test_reused_after_prior_six_class_pilot": True,
