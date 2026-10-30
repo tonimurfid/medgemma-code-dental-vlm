@@ -12,15 +12,30 @@ QUESTION = ("Based only on these dental images, identify which of the following 
             "in that order, separated by semicolons; reply '" + NONE + "' if none apply. "
             "Do not add explanations.")
 
+BINARY_QUESTION = ("Based only on these dental images, answer Yes or No for each condition in this exact order: "
+                   + "; ".join(CLASSES) + ". Reply with exactly six Yes/No answers separated by semicolons. "
+                   "Answer every condition, including when multiple conditions are present. Do not add explanations.")
 
-def answer(labels):
+
+def answer(labels, answer_format="set"):
     if not isinstance(labels, list) or len(set(labels)) != len(labels) or any(x not in CLASSES for x in labels):
         raise ValueError("Invalid canonical label set")
+    if answer_format == "binary":
+        return "; ".join("Yes" if x in labels else "No" for x in CLASSES)
+    if answer_format != "set":
+        raise ValueError("Unknown answer format")
     return "; ".join(x for x in CLASSES if x in labels) if labels else NONE
 
 
-def parse(text):
+def parse(text, answer_format="set"):
     value = text.strip().strip(". \n\t")
+    if answer_format == "binary":
+        parts = [part.strip().casefold() for part in value.split(";")]
+        if len(parts) != len(CLASSES) or any(x not in {"yes", "no"} for x in parts):
+            return None
+        return [name for name, token in zip(CLASSES, parts) if token == "yes"]
+    if answer_format != "set":
+        raise ValueError("Unknown answer format")
     if value.casefold() == NONE.casefold():
         return []
     parts = [part.strip() for part in value.split(";")]
@@ -31,7 +46,7 @@ def parse(text):
     return sorted(set(mapped), key=CLASSES.index) if len(mapped) == len(set(mapped)) else None
 
 
-def messages(row, image_root: Path, include_answer=False):
+def messages(row, image_root: Path, include_answer=False, answer_format="set"):
     root = image_root.resolve(strict=True)
     parts = []
     for relative in row["images"]:
@@ -42,17 +57,17 @@ def messages(row, image_root: Path, include_answer=False):
             parts.append({"type": "image", "image": image.convert("RGB").copy()})
     if not parts:
         raise ValueError("A visit needs at least one image")
-    parts.append({"type": "text", "text": QUESTION})
+    parts.append({"type": "text", "text": BINARY_QUESTION if answer_format == "binary" else QUESTION})
     result = [{"role": "user", "content": parts}]
     if include_answer:
-        result.append({"role": "assistant", "content": [{"type": "text", "text": answer(row["labels"])}]})
+        result.append({"role": "assistant", "content": [{"type": "text", "text": answer(row["labels"], answer_format)}]})
     return result
 
 
-def encode(processor, row, image_root, max_tokens):
+def encode(processor, row, image_root, max_tokens, answer_format="set"):
     import torch
 
-    prompt = messages(row, image_root)
+    prompt = messages(row, image_root, answer_format=answer_format)
     full = prompt + [{"role": "assistant", "content": [{"type": "text", "text": answer(row["labels"])}]}]
     prefix = processor.apply_chat_template(prompt, add_generation_prompt=True, tokenize=True,
                                            return_dict=True, return_tensors="pt")
@@ -72,10 +87,11 @@ def encode(processor, row, image_root, max_tokens):
 
 
 class Collator:
-    def __init__(self, processor, image_root, max_tokens):
+    def __init__(self, processor, image_root, max_tokens, answer_format="set"):
         self.processor, self.image_root, self.max_tokens = processor, image_root, max_tokens
+        self.answer_format = answer_format
 
     def __call__(self, rows):
         if len(rows) != 1:
             raise ValueError("Use batch size one for variable image counts")
-        return encode(self.processor, rows[0], self.image_root, self.max_tokens)
+        return encode(self.processor, rows[0], self.image_root, self.max_tokens, self.answer_format)
