@@ -187,3 +187,18 @@ Inspect preparation counts, especially `conflicting_target_sets`, `no_six_target
 ### Label parser revision (29 October 2026)
 
 Preparation now uses `label_text_v2`: Unicode/whitespace/case normalization and removal of exactly one reviewed affirmative list header at the beginning of an answer. The 104 header templates in `multi/label_headers.json` were reviewed from the training-only aggregate audit. No clinical synonym expansion or fuzzy substring mapping is performed. Class I/II malocclusion, periodontitis and Kennedy class III edentulism remain outside their non-equivalent six-target labels. On the supplied audit, 127 previously unmapped component strings become recognizable targets; their visit frequencies overlap and cannot establish a count of uniquely recovered visits. Rebuild on the server and compare manifests to establish actual changes, including conflict resolution. Preparation defaults to `data/multilabel_v2`; training/evaluation still require the explicit `--manifest-dir` above. Do not overwrite old adapters. Inspect comparison counts before a new GPU run. This repair does not establish image visibility, confirm negative labels, or solve scarce multi-target examples. The old validation contained 34 multi-target visits and the model emitted no multi-target predictions; do not describe the pilot as demonstrated multi-label recognition.
+
+
+### Controlled fixed-answer experiment (30 October 2026)
+
+The V2 set-output run reached validation macro F1 0.390 on 983 visits. It generated two multi-target predictions, recovered none of the 66 annotated multi-target sets exactly, and emitted no Class III predictions. This motivates a **format ablation**, not a claim that decoding format alone explains performance. Keep the V2 manifests, two views, natural visit sampling, seed 42, learning rate, language-layer QLoRA and two epochs fixed. Train from the base model with `--answer-format binary`; outputs contain exactly six semicolon-separated Yes/No decisions in canonical class order. The evaluator automatically obtains the format from adapter metadata (old adapters default to set format). It rejects incomplete binary answers. This does not change class imbalance, establish absence from unmentioned annotations, or guarantee better recognition. Evaluate macro/micro F1 and minority recall as well as invalid outputs and multi-target results; all-No answers may still occur.
+
+```bash
+git pull
+python multi/preflight_multilabel.py --manifest-dir data/multilabel_v2 --answer-format binary --processor
+python multi/train_multilabel.py --manifest-dir data/multilabel_v2 --answer-format binary --max-steps 2 --out outputs/multilabel_v2_binary_smoke
+python multi/train_multilabel.py --manifest-dir data/multilabel_v2 --answer-format binary --epochs 2 --out outputs/multilabel_v2_binary
+python multi/evaluate_multilabel.py --manifest-dir data/multilabel_v2 --split val --adapter outputs/multilabel_v2_binary --out outputs/multilabel_v2_binary_val.json
+```
+
+Run each dependent step only if the preceding one succeeds. The evaluator now includes true/predicted cardinalities and empty/positive/multi-target subgroup exact-match statistics for either format. Local checks covered all 64 label combinations in both answer formats, invalid-output handling, and prompt/target consistency on synthetic images. The binary GPU training path still needs a server smoke run. Do not evaluate test to choose this format.
