@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from preflight_multilabel import check
-from visit_multilabel import Collator
+from visit_multilabel import Collator, SUPERVISION_VERSION
 
 
 def main():
@@ -76,6 +76,7 @@ def main():
         "task": "six_target_multilabel_set_generation", "scope": "visit_derived_weak_labels",
         "model": args.model, "manifest_dir": str(args.manifest_dir),
         "answer_format": args.answer_format,
+        "supervision_version": SUPERVISION_VERSION,
         "smoke_run": smoke, "seed": args.seed, "epochs": args.epochs,
         "best_checkpoint_selected_by": "validation_loss" if not smoke else None,
         "test_reused_after_prior_six_class_pilot": True,
