@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from preflight_multilabel import check
 from visit_multilabel import CLASSES, messages, parse
+from image_controls import shuffle_visit_images
 
 
 def summarize(records):
@@ -50,6 +51,8 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("outputs/multilabel_val.json"))
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--max-new-tokens", type=int, default=72)
+    parser.add_argument("--image-control", choices=("matched", "shuffled"), default="matched")
+    parser.add_argument("--control-seed", type=int, default=42)
     args = parser.parse_args()
     if args.limit < 0 or args.max_new_tokens < 1:
         parser.error("Invalid limit or generation length")
@@ -64,8 +67,9 @@ def main():
                          "Do not evaluate as a binary experiment; reparse saved raw outputs as a diagnostic.")
     print("Adapter answer format:", answer_format, flush=True)
     rows = check(args.image_root.resolve(strict=True), args.manifest_dir)[args.split]
+    controlled = shuffle_visit_images(rows, args.control_seed) if args.image_control == "shuffled" else rows
     if args.limit:
-        rows = rows[:args.limit]
+        rows, controlled = rows[:args.limit], controlled[:args.limit]
 
     import torch
     from peft import PeftModel
@@ -79,8 +83,8 @@ def main():
     model = PeftModel.from_pretrained(model, str(args.adapter))
     model.eval()
     predictions = []
-    for number, row in enumerate(rows, 1):
-        prompt = messages(row, args.image_root, answer_format=answer_format)
+    for number, (row, image_row) in enumerate(zip(rows, controlled), 1):
+        prompt = messages(image_row, args.image_root, answer_format=answer_format)
         inputs = processor.apply_chat_template(prompt, add_generation_prompt=True, tokenize=True,
                                                return_dict=True, return_tensors="pt").to(model.device)
         with torch.inference_mode():
@@ -96,6 +100,7 @@ def main():
                "split": args.split, "partial_debug_run": bool(args.limit),
                "test_reused_after_prior_six_class_pilot": args.split == "test",
                "answer_format": answer_format,
+               "image_control": args.image_control, "control_seed": args.control_seed,
                "adapter": str(args.adapter), "metrics": metrics, "predictions": predictions}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
