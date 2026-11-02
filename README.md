@@ -220,3 +220,31 @@ python multi/evaluate_multilabel.py --manifest-dir data/multilabel_v2 --split va
 ```
 
 The reparse command uses saved raw text only and writes a separate diagnostic file. It does not repair or relabel the learned adapter as a binary experiment. Do not overwrite the original failed-run artifacts or use the old adapter as a starting point for the corrected comparison. The corrected training command initializes from the base model.
+
+
+## Image-grounding check and visual linear probe (2 November 2026)
+
+The corrected Yes/No experiment had zero invalid outputs but validation macro F1 0.320, versus 0.390 for V2 set generation on the same 983 visits. It recognized no multi-target set exactly. The next checks investigate image dependence and establish a simpler visual comparator rather than immediately launching another VLM training.
+
+### Shuffled-image validation
+
+`--image-control shuffled --control-seed 42` replaces each visit's complete selected image list with another validation patient's image list of the same length. The original labels and question remain fixed. Each donor list is used once, every donor is from a different patient, no recipient image path is reused in its own donor list, and the assignment is reproducible from manifest order and seed. If a view-count group cannot be assigned safely the script fails. Assignment is constructed on the full split before optional debug limits. Donor labels are not used to select images; coincidental label agreement is possible. This is a within-validation intervention, not an external-domain test. A large performance drop supports dependence on correct image pairing; a small drop warrants investigation of priors, weak labels, and sensitivity, and is not proof of complete image independence.
+
+Use the existing **set-format** adapter `outputs/multilabel_v2_2view`. No MedGemma retraining is required. Compare with `outputs/multilabel_v2_val.json`, and keep the test set out of development.
+
+### Frozen visual baseline
+
+`multi/train_visual_baseline.py` uses the CLIP ViT-B/32 **vision encoder only**, frozen, via Transformers. This general-domain baseline does not claim medical pretraining or SOTA performance. It normalizes each image's pooled feature, averages across the same selected visit views, and normalizes the visit feature. A training-fitted StandardScaler and six independent L2-regularized logistic classifiers yield six sigmoid probabilities. Each class uses balanced weights computed from train only; C=1, seed=42, and threshold=0.5 are fixed. This uses a weighted logistic loss, equivalent to binary cross entropy with sample weights and L2 regularization, implemented through scikit-learn. The baseline's balancing differs from natural-sampling VLM training, so this is a practical comparator, not an isolated architecture ablation. Likewise CLIP's native preprocessing differs from MedGemma's resolution, and a performance difference cannot be attributed only to language modeling.
+
+Only train/validation features are extracted. The cache fingerprint includes selected image bytes, manifest rows and encoder revision. The script saves features, classifier and probabilities under `outputs/visual_clip_v2/`; all are local. It reports the same multi-label metrics plus an all-negative comparator. A smoke run only encodes two visits per split; it does not report model quality.
+
+### One server command
+
+```bash
+git pull
+bash scripts/run_visual_checks.sh
+```
+
+The runner uses the existing `.venv/bin/python`, runs targeted tests, evaluates shuffled images with the existing set adapter, checks the new CLIP extraction path on a few visits, and fits/evaluates the visual baseline. Each dependent step stops on failure. It prints all three validation metric reports at the end. CLIP weights will download on first use. Logs: `outputs/multilabel_v2_shuffled_eval.log`, `outputs/visual_clip_v2_smoke.log`, `outputs/visual_clip_v2_train.log`. Run inside tmux or nohup if SSH may disconnect. Completed classifier outputs are protected against overwrite; use a new baseline `--out` for an intentional repeat.
+
+Local verification: deterministic different-patient shuffle, unchanged labels and view counts, impossible-group rejection, independent-label classifier recovery on held-out synthetic features, degenerate-class rejection, script syntax. The CLIP pretrained extraction and MedGemma shuffled generation paths still require the server run; no real-data performance or GPU memory claim is made for the new baseline.
