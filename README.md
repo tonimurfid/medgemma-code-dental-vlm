@@ -202,3 +202,21 @@ python multi/evaluate_multilabel.py --manifest-dir data/multilabel_v2 --split va
 ```
 
 Run each dependent step only if the preceding one succeeds. The evaluator now includes true/predicted cardinalities and empty/positive/multi-target subgroup exact-match statistics for either format. Local checks covered all 64 label combinations in both answer formats, invalid-output handling, and prompt/target consistency on synthetic images. The binary GPU training path still needs a server smoke run. Do not evaluate test to choose this format.
+
+
+### Binary supervision bug and correction (2 November 2026)
+
+The first binary-format training run was invalid as a format ablation: `encode()` supplied a binary question but called `answer(labels)` without forwarding the format, so the loss still supervised condition-name sets. All 983 validation outputs failed the strict binary parser; inspection showed condition names and `None of the six`. Do not interpret its zero F1 as a measurement of clinical recognition or a properly trained binary model.
+
+The encoder now builds its full conversation through the same format-aware message helper. It decodes the unmasked supervised tokens and verifies their format and label set before returning a batch. New training metadata records `supervision_version: 2`; evaluation rejects legacy binary adapters lacking that version. Old set-format adapters remain compatible. The regression test exercises collator -> encoder -> loss-label masking with empty, singleton, multiple and all-positive target sets. It fails against the old encoder and passes against the fix. It uses a synthetic processor and CPU tensor operations; it does not establish real MedGemma/GPU compatibility. Run processor preflight and a GPU smoke run with the fixed code.
+
+```bash
+python -m unittest discover -s tests -p test_multilabel_supervision.py -v
+python multi/reparse_predictions.py --input outputs/multilabel_v2_binary_val.json --format set --out outputs/multilabel_v2_mismatched_run_diagnostic.json
+python multi/preflight_multilabel.py --manifest-dir data/multilabel_v2 --answer-format binary --processor
+python multi/train_multilabel.py --manifest-dir data/multilabel_v2 --answer-format binary --max-steps 2 --out outputs/multilabel_v2_binary_fixed_smoke
+python multi/train_multilabel.py --manifest-dir data/multilabel_v2 --answer-format binary --epochs 2 --out outputs/multilabel_v2_binary_fixed
+python multi/evaluate_multilabel.py --manifest-dir data/multilabel_v2 --split val --adapter outputs/multilabel_v2_binary_fixed --out outputs/multilabel_v2_binary_fixed_val.json
+```
+
+The reparse command uses saved raw text only and writes a separate diagnostic file. It does not repair or relabel the learned adapter as a binary experiment. Do not overwrite the original failed-run artifacts or use the old adapter as a starting point for the corrected comparison. The corrected training command initializes from the base model.
