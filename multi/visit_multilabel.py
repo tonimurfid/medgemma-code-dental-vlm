@@ -6,6 +6,7 @@ from PIL import Image
 
 CLASSES = ("Class III Malocclusion", "Dental Caries", "Gingivitis", "Pulpitis",
            "Tooth Loss", "Tooth Structure Loss")
+SUPERVISION_VERSION = 2
 NONE = "None of the six"
 QUESTION = ("Based only on these dental images, identify which of the following conditions "
             "are present: " + ", ".join(CLASSES) + ". Reply with the condition names "
@@ -68,7 +69,7 @@ def encode(processor, row, image_root, max_tokens, answer_format="set"):
     import torch
 
     prompt = messages(row, image_root, answer_format=answer_format)
-    full = prompt + [{"role": "assistant", "content": [{"type": "text", "text": answer(row["labels"])}]}]
+    full = messages(row, image_root, include_answer=True, answer_format=answer_format)
     prefix = processor.apply_chat_template(prompt, add_generation_prompt=True, tokenize=True,
                                            return_dict=True, return_tensors="pt")
     inputs = processor.apply_chat_template(full, add_generation_prompt=False, tokenize=True,
@@ -82,6 +83,11 @@ def encode(processor, row, image_root, max_tokens, answer_format="set"):
         labels[inputs["attention_mask"] == 0] = -100
     if not (labels != -100).any():
         raise ValueError("No assistant tokens")
+    supervised_text = processor.tokenizer.decode(
+        labels[labels != -100].tolist(), skip_special_tokens=True).strip()
+    expected = parse(answer(row["labels"], answer_format), answer_format)
+    if parse(supervised_text, answer_format) != expected:
+        raise ValueError("Encoded assistant target disagrees with requested answer format/labels")
     inputs["labels"] = labels
     return dict(inputs)
 
