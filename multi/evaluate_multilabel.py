@@ -59,6 +59,9 @@ def main():
     answer_format = scope.get("answer_format", "set")
     if answer_format not in {"set", "binary"}:
         raise ValueError("Unrecognized adapter answer format")
+    if answer_format == "binary" and scope.get("supervision_version", 0) < 2:
+        raise ValueError("Legacy binary adapter used mismatched set-format training targets. "
+                         "Do not evaluate as a binary experiment; reparse saved raw outputs as a diagnostic.")
     print("Adapter answer format:", answer_format, flush=True)
     rows = check(args.image_root.resolve(strict=True), args.manifest_dir)[args.split]
     if args.limit:
