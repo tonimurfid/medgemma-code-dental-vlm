@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from preflight_multilabel import check
 from visit_multilabel import Collator, SUPERVISION_VERSION
+from sampling import visit_weights
 
 
 def main():
@@ -23,16 +24,24 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max-steps", type=int, default=-1)
     parser.add_argument("--answer-format", choices=("set", "binary"), default="set")
+    parser.add_argument("--sampling", choices=("natural", "sqrt_inverse"), default="natural")
     args = parser.parse_args()
+    if args.out.exists() and any(args.out.iterdir()):
+        parser.error("Output directory is non-empty; choose a fresh --out to protect prior checkpoints")
     if args.epochs <= 0 or args.max_tokens < 1:
         parser.error("Epochs and max tokens must be positive")
     rows = check(args.image_root.resolve(strict=True), args.manifest_dir)
     print("Visits/patients:", {s: (len(v), len({r["patient_id"] for r in v})) for s, v in rows.items()})
 
+    weights, sampling_report = visit_weights(rows["train"], args.sampling)
+    print("Sampling:", json.dumps(sampling_report), flush=True)
+
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-    from transformers import AutoModelForImageTextToText, AutoProcessor, BitsAndBytesConfig, Trainer, TrainingArguments
+    from transformers import AutoModelForImageTextToText, AutoProcessor, BitsAndBytesConfig, Trainer, TrainingArguments, set_seed
 
+    # Seed before model/LoRA initialization, not only during Trainer construction.
+    set_seed(args.seed)
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA required")
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
@@ -63,7 +72,18 @@ def main():
         greater_is_better=False if not smoke else None,
         remove_unused_columns=False, report_to=[], seed=args.seed,
     )
-    trainer = Trainer(model=model, args=config, train_dataset=rows["train"],
+    class SamplingTrainer(Trainer):
+        def _get_train_sampler(self, train_dataset=None):
+            from torch.utils.data import WeightedRandomSampler
+            dataset = self.train_dataset if train_dataset is None else train_dataset
+            if self.args.world_size != 1 or len(dataset) != len(rows["train"]):
+                raise ValueError("This sampler supports one GPU and an unchanged training manifest")
+            generator = torch.Generator().manual_seed(args.seed)
+            return WeightedRandomSampler(weights, num_samples=len(dataset), replacement=True,
+                                         generator=generator)
+
+    trainer_class = SamplingTrainer if args.sampling != "natural" else Trainer
+    trainer = trainer_class(model=model, args=config, train_dataset=rows["train"],
                       eval_dataset=None if smoke else rows["val"],
                       data_collator=Collator(processor, args.image_root, args.max_tokens, args.answer_format))
     torch.cuda.reset_peak_memory_stats()
@@ -77,6 +97,7 @@ def main():
         "model": args.model, "manifest_dir": str(args.manifest_dir),
         "answer_format": args.answer_format,
         "supervision_version": SUPERVISION_VERSION,
+        "sampling": sampling_report, "seed_before_initialization": True,
         "smoke_run": smoke, "seed": args.seed, "epochs": args.epochs,
         "best_checkpoint_selected_by": "validation_loss" if not smoke else None,
         "test_reused_after_prior_six_class_pilot": True,
