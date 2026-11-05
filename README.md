@@ -248,3 +248,22 @@ bash scripts/run_visual_checks.sh
 The runner uses the existing `.venv/bin/python`, runs targeted tests, evaluates shuffled images with the existing set adapter, checks the new CLIP extraction path on a few visits, and fits/evaluates the visual baseline. Each dependent step stops on failure. It prints all three validation metric reports at the end. CLIP weights will download on first use. Logs: `outputs/multilabel_v2_shuffled_eval.log`, `outputs/visual_clip_v2_smoke.log`, `outputs/visual_clip_v2_train.log`. Run inside tmux or nohup if SSH may disconnect. Completed classifier outputs are protected against overwrite; use a new baseline `--out` for an intentional repeat.
 
 Local verification: deterministic different-patient shuffle, unchanged labels and view counts, impossible-group rejection, independent-label classifier recovery on held-out synthetic features, degenerate-class rejection, script syntax. The CLIP pretrained extraction and MedGemma shuffled generation paths still require the server run; no real-data performance or GPU memory claim is made for the new baseline.
+
+
+## Next: patient uncertainty and controlled sampling study
+
+See [the complete experiment plan](docs/SAMPLING_STUDY_PLAN.md). The runner first computes paired patient-cluster bootstrap intervals from saved full V2 validation predictions (CLIP versus existing MedGemma, and matched versus shuffled images). It then runs a preflight, a weighted-sampler GPU smoke test, and two fresh two-epoch set-output MedGemma adapters: natural versus square-root inverse-frequency multi-label sampling. Both are seeded **before** LoRA initialization; a new natural reference is included because older training only seeded the Trainer after constructing the adapter.
+
+```bash
+git pull
+# CPU analysis only:
+bash scripts/run_sampling_study.sh analysis
+# Full study, including both new training runs:
+bash scripts/run_sampling_study.sh
+```
+
+Use the existing uv environment; the runner calls `.venv/bin/python`. Full training is estimated at roughly 5.5–6 hours plus evaluation based on previous A100 runs, not a guaranteed runtime. All new artifacts go to `outputs/sampling_study_v2/`. The runner uses a file lock, stops on errors, and preserves existing checkpoint directories. Completed adapters can be reused with matching study metadata; interrupted partial training is not automatically resumed.
+
+Bootstrap: 2,000 draws, paired patient clusters, visit-weighted metrics and percentile 95% intervals; reports are aggregate-only. The intervals condition on fitted models and do not capture training-seed variability or remove the exploratory status of reused validation data. Sampling: a positive visit's weight is the mean inverse square root of its positive classes' train counts; an empty visit uses its train empty-set count. Draws per epoch equal training visits, with replacement for the weighted run. This encourages rare labels but does not guarantee equal class frequencies. Record expected sampling frequencies printed by training.
+
+Primary comparison is validation macro F1 with the paired difference interval; also inspect minority precision/recall, micro F1, exact-set accuracy, invalids and multi-target exact matches. No test evaluation is included. If improvement is promising, training-seed replication is a later step. Local tests verify alignment, cluster/metric behavior and weight calculations; GPU execution remains to be verified on the server.
