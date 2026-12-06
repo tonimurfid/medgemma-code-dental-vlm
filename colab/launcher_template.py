@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import zipfile
 from pathlib import Path
 
@@ -37,16 +38,29 @@ def scrub(text):
     return text
 
 
+RATE_LIMIT_MARKERS = ("RATE_LIMIT_EXCEEDED", "rateLimitExceeded", "userRateLimitExceeded")
+RATE_LIMIT_ATTEMPTS = 6
+
+
 def rclone(*args, check=True):
-    command = ["rclone", *args, "--transfers", "4", "--retries", "3", "--low-level-retries", "5"]
-    result = subprocess.run(command, capture_output=True, text=True)
-    if result.returncode:
+    """Run rclone; rclone's shared Google client_id hits per-minute quota, so back off and retry those."""
+    command = ["rclone", *args, "--transfers", "4", "--tpslimit", "4", "--retries", "3",
+               "--low-level-retries", "5"]
+    for attempt in range(1, RATE_LIMIT_ATTEMPTS + 1):
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode == 0:
+            return True
         text = " ".join((result.stderr or result.stdout).split())
         detail = scrub(text if len(text) <= 900 else text[:450] + " ... " + text[-450:])
-        log(f"rclone {args[0]} {' '.join(a for a in args[1:3])} failed rc={result.returncode}: {detail}")
-        if check:
-            raise RuntimeError(f"rclone {args[0]} failed (rc={result.returncode})")
-    return result.returncode == 0
+        limited = any(marker in text for marker in RATE_LIMIT_MARKERS)
+        log(f"rclone {args[0]} {' '.join(a for a in args[1:3])} failed rc={result.returncode}"
+            f" (attempt {attempt}/{RATE_LIMIT_ATTEMPTS}{', rate limited' if limited else ''}): {detail}")
+        if not limited or attempt == RATE_LIMIT_ATTEMPTS:
+            break
+        time.sleep(min(300, 20 * 2 ** (attempt - 1)))
+    if check:
+        raise RuntimeError(f"rclone {args[0]} failed (rc={result.returncode})")
+    return False
 
 
 def rclone_ready():
@@ -77,8 +91,25 @@ class Storage:
     def pull(self, job, args):
         datasets = DRIVE_ROOT / "datasets" / "panoramic_v1"
         if job in ("smoke", "train", "evaluate"):
-            log("pulling datasets/panoramic_v1 from Drive ...")
-            rclone("copy", f"{REMOTE}/datasets/panoramic_v1", str(datasets))
+            wanted = None  # smoke needs every dataset; train only PanoraDent; evaluate its --sets
+            if job == "train":
+                wanted = ["panoradent"]
+            elif job == "evaluate":
+                sets = []
+                if "--sets" in args:
+                    for token in args[args.index("--sets") + 1:]:
+                        if token.startswith("--"):
+                            break
+                        sets.append(token)
+                sets = sets or ["panoradent:test", "mopg7:all", "dentalopg:all", "dentex:all"]
+                wanted = sorted({token.split(":")[0] for token in sets})
+            filters = []
+            if wanted is not None:
+                for name in wanted:
+                    filters += ["--include", f"{name}.zip", "--include", f"{name}.summary.json"]
+                filters += ["--include", "overlap_report.json"]
+            log(f"pulling datasets/panoramic_v1 from Drive ({'all' if wanted is None else ', '.join(wanted)}) ...")
+            rclone("copy", f"{REMOTE}/datasets/panoramic_v1", str(datasets), *filters)
         if job == "prepare":  # lets prepare skip datasets that are already on Drive
             rclone("copy", f"{REMOTE}/datasets/panoramic_v1", str(datasets), check=False)
         if job == "train" and "--resume" in args and "--run-name" in args:
