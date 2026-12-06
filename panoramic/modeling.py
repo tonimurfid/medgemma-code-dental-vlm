@@ -143,10 +143,17 @@ def encode(processor, row, image_mode, max_tokens):
 
 
 def image_token_count(processor, encoded):
+    """Number of visual soft tokens in an encoded example.
+
+    Gemma 3/4 processors mark them in token_type_ids / mm_token_type_ids (value 1). Counting
+    the processor's ``image_token_id`` instead can return the number of images, because that
+    id may be the begin-of-image marker.
+    """
+    for key in ("mm_token_type_ids", "token_type_ids"):
+        if key in encoded:
+            return int((encoded[key] == 1).sum())
     token_id = getattr(processor, "image_token_id", None)
-    if token_id is None:
-        return None
-    return int((encoded["input_ids"] == token_id).sum())
+    return None if token_id is None else int((encoded["input_ids"] == token_id).sum())
 
 
 class Collator:
