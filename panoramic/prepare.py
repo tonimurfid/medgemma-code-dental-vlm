@@ -229,7 +229,12 @@ def main(argv=None):
         if args.from_extracted:
             extracted, provenance = args.from_extracted / name, {"source": "local extracted folder"}
         else:
-            extracted, provenance = obtain(name, args.work, args.keep_archives)
+            try:
+                extracted, provenance = obtain(name, args.work, args.keep_archives)
+            except (RuntimeError, OSError) as error:  # source outage: continue with the other datasets
+                log(f"[{name}] download failed, skipped: {error}")
+                results[name] = f"download_failed: {error}"
+                continue
         staging = args.work / "staging"
         if (staging / name).exists():
             shutil.rmtree(staging / name)
@@ -252,6 +257,9 @@ def main(argv=None):
         report = cross_dataset_overlap(args.out, present)
         log("[overlap] near-duplicates vs PanoraDent: " + json.dumps({k: v["count"] for k, v in report.items()}))
     log("[done] " + json.dumps(results))
+    failed = [n for n, r in results.items() if str(r).startswith("download_failed")]
+    if failed:
+        raise SystemExit(f"Download failed for {failed}; rerun later (finished datasets are skipped)")
     return results
 
 
