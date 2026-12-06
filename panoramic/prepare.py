@@ -227,17 +227,20 @@ def cross_dataset_overlap(out_dir, names, max_distance=4, confirm_r=CONFIRM_R):
     for name, external in rows.items():
         if name == "panoradent" or not train:
             continue
-        candidates, confirmed = 0, []
+        candidates, confirmed, all_r = 0, [], []
         for e in external:
             ev = int(e["dhash"], 16)
             for t in train:
                 if bin(ev ^ int(t["dhash"], 16)).count("1") <= max_distance:
                     candidates += 1
                     r = pearson(vector(name, e), vector("panoradent", t))
+                    all_r.append(r)
                     if r >= confirm_r:
                         confirmed.append({"external": e["image_id"], "panoradent_image": t["image_id"],
                                           "panoradent_split": t["source_split"], "r": round(r, 4)})
         report[name] = {"dhash_hamming_max": max_distance, "dhash_candidates": candidates,
+                        "candidate_r_top10": [round(x, 4) for x in sorted(all_r, reverse=True)[:10]],
+                        "candidate_r_median": round(sorted(all_r)[len(all_r) // 2], 4) if all_r else None,
                         "confirmed_r_min": confirm_r, "confirmed_count": len(confirmed),
                         "confirmed_external_images": len({c["external"] for c in confirmed}),
                         "confirmed_pairs": confirmed[:500]}
