@@ -2,6 +2,10 @@
 
 Starter repository for a **reproducible feasibility study**: adapt `google/medgemma-1.5-4b-it` to the COde dental anomaly benchmark with QLoRA, while retaining an untouched patient-disjoint test set. The published COde study already fine-tuned Qwen-VL 3B/7B for six-way anomaly classification and dental report generation. This project does **not** claim those tasks or LoRA are new.
 
+## Next study: panoramic findings with image-level labels
+
+`panoramic/` trains MedGemma 1.5 4B and MedGemma 2 E4B with QLoRA on PanoraDent (expert boxes reduced to seven image-level findings) and tests on MOPG-7, DentalOPG-1550 and DENTEX without further tuning. It runs on Colab through `mlctl`, with datasets prepared on the Colab VM and stored on Drive. See [docs/PANORAMIC.md](docs/PANORAMIC.md) for the label mapping, commands and limits.
+
 ## Scope
 
 - Conditional first task: predict one of `Caries`, `Gingivitis`, `Malocclusion`, `Pulpitis`, `Tooth Loss`, or `Tooth Structure Loss` from a dental image and a fixed question **only after per-image expert verification and an explicit single-label selection rule**.
