@@ -18,16 +18,28 @@ def file_digest(path, algorithm="sha256"):
     return digest.hexdigest()
 
 
-def zenodo_md5(api_url, filename, timeout=60):
-    request = urllib.request.Request(api_url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        record = json.load(response)
-    for entry in record.get("files", []):
-        if entry.get("key") == filename:
-            checksum = entry.get("checksum", "")
-            if checksum.startswith("md5:"):
-                return checksum[4:], entry.get("size")
-    raise ValueError(f"Zenodo record has no md5 for {filename}")
+def zenodo_md5(api_url, filename, timeout=180, attempts=3, log=print):
+    """MD5 and size of one Zenodo file; slow API responses are common, so bounded retries."""
+    last_error = None
+    for attempt in range(1, attempts + 1):
+        try:
+            request = urllib.request.Request(api_url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                record = json.load(response)
+            for entry in record.get("files", []):
+                if entry.get("key") == filename:
+                    checksum = entry.get("checksum", "")
+                    if checksum.startswith("md5:"):
+                        return checksum[4:], entry.get("size")
+            raise ValueError(f"Zenodo record has no md5 for {filename}")
+        except ValueError:
+            raise
+        except Exception as error:
+            last_error = error
+            log(f"[fetch] Zenodo lookup attempt {attempt}/{attempts} failed: {type(error).__name__}: {error}")
+            if attempt < attempts:
+                time.sleep(15 * attempt)
+    raise RuntimeError(f"Zenodo API unavailable after {attempts} attempts") from last_error
 
 
 def download(url, dest: Path, expected_size=None, attempts=4, timeout=120, log=print):
