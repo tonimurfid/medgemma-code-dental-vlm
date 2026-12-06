@@ -109,9 +109,10 @@ class PrepareTest(unittest.TestCase):
             folder = data.materialize(out, "dentalopg", tmp / "local")
             rows = data.load_rows(folder)
             self.assertEqual(len(rows), 12)
-            first = next(r for r in rows if r["source_id"].startswith("img1_"))
-            # classes 1 (Bridge, ignored), 3 (Caries), 13 (Apical Abscess)
-            self.assertEqual(first["labels"], ["caries", "periapical_lesion"])
+            # classes 1 (Bridge, ignored), 3 (Caries), 13 (misspelled Apical Abscess)
+            first = next(r for r in rows if r["labels"] == ["caries", "periapical_lesion"])
+            self.assertTrue(all(r["source_id"].startswith("opg_") and "img" not in r["source_id"] for r in rows))
+            self.assertNotIn("img", json.dumps(rows[0]).replace("image", ""))
             self.assertLessEqual(max(first["stored_size"]), 64)
             with zipfile.ZipFile(out / "dentalopg.zip") as handle:
                 self.assertIn("dentalopg/ATTRIBUTION.txt", handle.namelist())
@@ -154,6 +155,33 @@ class PrepareTest(unittest.TestCase):
             self.assertIn("dentalopg.zip", uploaded)
             self.assertIn("panoradent.summary.json", uploaded)
             self.assertNotIn("mopg7.zip", uploaded)
+
+    def test_overlap_confirmation_separates_copies_from_lookalikes(self):
+        import io
+        import random
+
+        from PIL import Image, ImageDraw
+
+        def radiograph(seed, shift=0):
+            rng = random.Random(seed)
+            image = Image.new("L", (256, 128), 20)
+            draw = ImageDraw.Draw(image)
+            for _ in range(12):
+                x, y = rng.randrange(0, 220), rng.randrange(0, 100)
+                draw.ellipse([x + shift, y, x + 30 + shift, y + 24], fill=rng.randrange(80, 250))
+            return image
+
+        def save(image, size=None):
+            buffer = io.BytesIO()
+            (image.resize(size) if size else image).save(buffer, "JPEG", quality=90)
+            return buffer.getvalue()
+
+        original = save(radiograph(1))
+        stretched_copy = save(radiograph(1), (64, 64))  # same picture, different aspect/resolution
+        other = save(radiograph(2))
+        vectors = [prepare.thumbnail_vector(x) for x in (original, stretched_copy, other)]
+        self.assertGreater(prepare.pearson(vectors[0], vectors[1]), prepare.CONFIRM_R)
+        self.assertLess(prepare.pearson(vectors[0], vectors[2]), prepare.CONFIRM_R)
 
     def test_sampling_weights_favour_rare_classes(self):
         rows = [{"labels": ["missing_tooth"]}] * 9 + [{"labels": ["tooth_fracture"]}] + [{"labels": []}]

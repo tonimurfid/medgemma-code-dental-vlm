@@ -39,6 +39,8 @@ def parse_args(argv=None):
     parser.add_argument("--max-new-tokens", type=int, default=48)
     parser.add_argument("--limit", type=int, default=0, help="Per set; debugging only")
     parser.add_argument("--bootstrap", type=int, default=1000)
+    parser.add_argument("--keep-overlap", action="store_true",
+                        help="Do not drop external images confirmed as near-duplicates of PanoraDent train/val")
     parser.add_argument("--tiny-random", action="store_true")
     args = parser.parse_args(argv)
     run = {}
@@ -67,6 +69,14 @@ def parse_args(argv=None):
     return args
 
 
+def overlap_exclusions(data_dir, dataset):
+    path = Path(data_dir) / "overlap_report.json"
+    if not path.exists() or dataset == "panoradent":
+        return set()
+    report = json.loads(path.read_text(encoding="utf-8")).get(dataset, {})
+    return {p["external"] for p in report.get("confirmed_pairs", []) if p["panoradent_split"] in ("train", "val")}
+
+
 def main(argv=None):
     args = parse_args(argv)
     import torch
@@ -87,6 +97,11 @@ def main(argv=None):
         name, _, split = spec.partition(":")
         folder = data.materialize(args.data_dir, name, args.local_data)
         rows = data.load_rows(folder, None if split in ("", "all") else [split])
+        excluded = set() if args.keep_overlap else overlap_exclusions(args.data_dir, name)
+        if excluded:
+            print(f"[eval] {spec}: dropping {len(excluded & {r['image_id'] for r in rows})} images that "
+                  "near-duplicate PanoraDent train/val", flush=True)
+            rows = [r for r in rows if r["image_id"] not in excluded]
         if args.limit:
             rows = rows[:args.limit]
         shown = data.shuffled_controls(rows, args.control_seed) if args.image_control == "shuffled" else rows
@@ -102,7 +117,7 @@ def main(argv=None):
                             **({"image_donor": image_row["control_donor"]} if args.image_control == "shuffled" else {})})
             if number % 50 == 0:
                 print(f"[eval] {spec}: {number}/{len(rows)} ({(time.time() - started) / number:.2f}s/image)", flush=True)
-        result = {"strict": metrics.report(records, name, "prediction", args.bootstrap),
+        result = {"overlap_excluded": len(excluded), "strict": metrics.report(records, name, "prediction", args.bootstrap),
                   "lenient": metrics.report(records, name, "prediction_lenient", args.bootstrap),
                   "seconds_per_image": (time.time() - started) / len(rows)}
         payload["results"][spec] = result | {"predictions": records}

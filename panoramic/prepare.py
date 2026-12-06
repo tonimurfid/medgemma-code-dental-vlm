@@ -181,26 +181,68 @@ def package(name, staging, rows, summary, out_dir, max_side):
     return final
 
 
-def cross_dataset_overlap(out_dir, names, max_distance=4):
-    """Near-duplicate screen between the training set and every external set."""
-    rows = {}
+THUMB = (128, 64)
+CONFIRM_R = 0.90
+
+
+def thumbnail_vector(data):
+    """Mean-centred, unit-norm 128x64 grayscale vector (aspect ratio ignored on purpose)."""
+    import io
+
+    from PIL import Image
+
+    with Image.open(io.BytesIO(data)) as image:
+        values = list(image.convert("L").resize(THUMB, Image.Resampling.BILINEAR).tobytes())
+    mean = sum(values) / len(values)
+    centred = [v - mean for v in values]
+    norm = sum(v * v for v in centred) ** 0.5 or 1.0
+    return [v / norm for v in centred]
+
+
+def pearson(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+
+def cross_dataset_overlap(out_dir, names, max_distance=4, confirm_r=CONFIRM_R):
+    """Near-duplicates between PanoraDent and each external set.
+
+    An 8x8 dHash is a weak discriminator for panoramic radiographs (they share one layout), so
+    dHash pairs are only candidates; a pair is confirmed when the 128x64 thumbnails correlate
+    at r >= confirm_r.
+    """
+    archives, rows = {}, {}
     for name in names:
-        summary_zip = out_dir / f"{name}.zip"
-        with zipfile.ZipFile(summary_zip) as handle:
-            rows[name] = [json.loads(x) for x in handle.read(f"{name}/manifest.jsonl").decode().splitlines()]
+        archives[name] = zipfile.ZipFile(out_dir / f"{name}.zip")
+        rows[name] = [json.loads(x) for x in archives[name].read(f"{name}/manifest.jsonl").decode().splitlines()]
     report = {}
-    train = [r for r in rows.get("panoradent", [])]
+    train = rows.get("panoradent", [])
+    cache = {}
+
+    def vector(name, row):
+        key = (name, row["image_id"])
+        if key not in cache:
+            cache[key] = thumbnail_vector(archives[name].read(f"{name}/{row['image']}"))
+        return cache[key]
+
     for name, external in rows.items():
         if name == "panoradent" or not train:
             continue
-        hits = []
+        candidates, confirmed = 0, []
         for e in external:
             ev = int(e["dhash"], 16)
             for t in train:
                 if bin(ev ^ int(t["dhash"], 16)).count("1") <= max_distance:
-                    hits.append({"external": e["image_id"], "train_image": t["image_id"],
-                                 "train_split": t["source_split"]})
-        report[name] = {"pairs_within_hamming": max_distance, "count": len(hits), "pairs": hits[:200]}
+                    candidates += 1
+                    r = pearson(vector(name, e), vector("panoradent", t))
+                    if r >= confirm_r:
+                        confirmed.append({"external": e["image_id"], "panoradent_image": t["image_id"],
+                                          "panoradent_split": t["source_split"], "r": round(r, 4)})
+        report[name] = {"dhash_hamming_max": max_distance, "dhash_candidates": candidates,
+                        "confirmed_r_min": confirm_r, "confirmed_count": len(confirmed),
+                        "confirmed_external_images": len({c["external"] for c in confirmed}),
+                        "confirmed_pairs": confirmed[:500]}
+    for handle in archives.values():
+        handle.close()
     (out_dir / "overlap_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
@@ -267,7 +309,9 @@ def main(argv=None):
     present = [n for n in DATASETS if (args.out / f"{n}.zip").exists()]
     if "panoradent" in present and len(present) > 1:
         report = cross_dataset_overlap(args.out, present)
-        log("[overlap] near-duplicates vs PanoraDent: " + json.dumps({k: v["count"] for k, v in report.items()}))
+        log("[overlap] vs PanoraDent: " + json.dumps({k: {"candidates": v["dhash_candidates"],
+                                                         "confirmed_images": v["confirmed_external_images"]}
+                                                     for k, v in report.items()}))
         if args.rclone_dest:
             fetch.rclone_copyto(args.out / "overlap_report.json", f"{args.rclone_dest.rstrip('/')}/overlap_report.json", log=log)
     log("[done] " + json.dumps(results))

@@ -6,6 +6,7 @@ not match raises instead of guessing.
 """
 
 import csv
+import hashlib
 import json
 import re
 from collections import Counter, defaultdict
@@ -88,6 +89,10 @@ def read_yolo_dir(images_dir, labels_dir, names, split):
         records.append({"source_id": image.stem, "source_split": split, "path": image,
                         "counts": dict(counts)})
     return records
+
+
+def pseudonym(text):
+    return "opg_" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
 def single_root(extracted, marker):
@@ -175,10 +180,14 @@ def read_dentalopg(extracted):
                                  SPLIT_ALIASES[split_dir.name.casefold()])
     for r in records:
         r["site"] = None
-        # Roboflow appends ".rf.<hash>" to the original stem; keep the original for duplicate checks.
-        r["original_stem"] = re.sub(r"\.rf\.[0-9a-f]+$", "", r["source_id"])
+        # The export's file names embed patient names and ages. Keep only a salted-free digest so
+        # manifests, overlap reports and any shared artifact stay free of direct identifiers.
+        original = re.sub(r"\.rf\.[0-9a-f]+$", "", r["source_id"])
+        r["original_stem"] = pseudonym(original)
+        r["source_id"] = pseudonym(r["source_id"])
     return records, names, {"annotation_source": "yolo (Roboflow export, 640x640 stretch-resized)",
-                            "site_source": None, "patient_ids": "not provided"}
+                            "site_source": None, "patient_ids": "not provided",
+                            "identifiers": "file names hashed (they contain patient names and ages)"}
 
 
 def read_dentex(extracted):

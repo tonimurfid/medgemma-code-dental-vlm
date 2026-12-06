@@ -41,7 +41,8 @@ def rclone(*args, check=True):
     command = ["rclone", *args, "--transfers", "4", "--retries", "3", "--low-level-retries", "5"]
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode:
-        detail = scrub((result.stderr or result.stdout).strip()[-600:])
+        text = " ".join((result.stderr or result.stdout).split())
+        detail = scrub(text if len(text) <= 900 else text[:450] + " ... " + text[-450:])
         log(f"rclone {args[0]} {' '.join(a for a in args[1:3])} failed rc={result.returncode}: {detail}")
         if check:
             raise RuntimeError(f"rclone {args[0]} failed (rc={result.returncode})")

@@ -113,7 +113,8 @@ def rclone_copyto(local, remote, attempts=3, log=print):
                                  "--low-level-retries", "5"], capture_output=True, text=True)
         if result.returncode == 0:
             return
-        last = (result.stderr or result.stdout).strip()[-600:]
+        text = " ".join((result.stderr or result.stdout).split())
+        last = text if len(text) <= 900 else text[:450] + " ... " + text[-450:]
         for secret in secrets:
             last = last.replace(secret, "***")
         log(f"[upload] {Path(local).name}: attempt {attempt}/{attempts} rc={result.returncode}: {last}")
