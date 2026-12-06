@@ -32,6 +32,15 @@ class LabelMappingTest(unittest.TestCase):
         self.assertEqual(labels.unify("panoradent", ["missing_tooth", "DENTAL CARIES", "Cyst"]),
                          ["caries", "missing_tooth"])
 
+    def test_misspelled_dentalopg_names_map_like_their_correct_spelling(self):
+        self.assertEqual(labels.unify("dentalopg", ["Rootcanel", "apical abscss", "Periodontities"]),
+                         ["root_canal_treated", "periapical_lesion"])
+        correct = panoramic_fixtures.DENTALOPG[:]
+        correct[correct.index("Rootcanel")] = "Root Canal Treatment"
+        correct[correct.index("apical abscss")] = "Apical Abscess"
+        correct[correct.index("Periodontities")] = "Periodontitis"
+        self.assertEqual(labels.check_vocabulary("dentalopg", correct)["expected_but_absent"], [])
+
     def test_negative_with_findings_is_rejected(self):
         with self.assertRaises(ValueError):
             labels.unify("mopg7", ["No Target Findings", "Caries"])
@@ -116,6 +125,35 @@ class PrepareTest(unittest.TestCase):
             again = prepare.main(["--from-extracted", str(extracted), "--out", str(out), "--work", str(tmp / "w2"),
                                   "--datasets", "dentex"])
             self.assertEqual(again["dentex"], "skipped_existing")
+
+    def test_unmapped_class_skips_only_that_dataset_and_uploads_each_finished_one(self):
+        import os
+        import stat
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            extracted = panoramic_fixtures.build(tmp / "extracted")
+            # Rename one MOPG class in the COCO files so it is an unreviewed name.
+            for path in (extracted / "mopg7").rglob("instances_*.json"):
+                path.write_text(path.read_text().replace("Dental Crown", "Dental Implant"))
+            fake = tmp / "bin"
+            fake.mkdir()
+            remote = tmp / "remote"
+            (fake / "rclone").write_text(
+                f"#!/bin/bash\nif [ \"$1\" = copyto ]; then mkdir -p \"$(dirname {remote}/${{3#gdrive:}})\"; "
+                f"cp \"$2\" \"{remote}/${{3#gdrive:}}\"; fi\n")
+            (fake / "rclone").chmod(stat.S_IRWXU)
+            old = os.environ["PATH"]
+            os.environ["PATH"] = f"{fake}:{old}"
+            try:
+                with self.assertRaises(SystemExit):
+                    prepare.main(["--from-extracted", str(extracted), "--out", str(tmp / "out"),
+                                  "--work", str(tmp / "work"), "--rclone-dest", "gdrive:dest/pano"])
+            finally:
+                os.environ["PATH"] = old
+            uploaded = sorted(p.name for p in (remote / "dest" / "pano").iterdir())
+            self.assertIn("dentalopg.zip", uploaded)
+            self.assertIn("panoradent.summary.json", uploaded)
+            self.assertNotIn("mopg7.zip", uploaded)
 
     def test_sampling_weights_favour_rare_classes(self):
         rows = [{"labels": ["missing_tooth"]}] * 9 + [{"labels": ["tooth_fracture"]}] + [{"labels": []}]

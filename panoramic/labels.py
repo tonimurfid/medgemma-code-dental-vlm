@@ -86,6 +86,9 @@ MAPPINGS = {
         "ignore": ["Bridge", "Cap", "Filling", "Mixed Dentition", "Normal Teeth", "Periodontitis",
                    "Unerupted Wisdom Teeth"],
         "negative": [],
+        # The Roboflow data.yaml misspells three class names that the dataset page spells correctly.
+        "aliases": {"Rootcanel": "Root Canal Treatment", "apical abscss": "Apical Abscess",
+                    "Periodontities": "Periodontitis"},
     },
     # DENTEX 2023 challenge, Zenodo record 7812323 (CC BY 4.0), diagnosis categories.
     "dentex": {
@@ -111,6 +114,16 @@ def lookup(dataset):
     table = {norm(k): v for k, v in spec["map"].items()}
     ignore = {norm(x) for x in spec["ignore"]}
     negative = {norm(x) for x in spec["negative"]}
+    for alias, canonical in spec.get("aliases", {}).items():
+        key = norm(canonical)
+        if key in table:
+            table[norm(alias)] = table[key]
+        elif key in ignore:
+            ignore.add(norm(alias))
+        elif key in negative:
+            negative.add(norm(alias))
+        else:
+            raise ValueError(f"{dataset}: alias {alias!r} points to unknown class {canonical!r}")
     if table.keys() & ignore or table.keys() & negative or ignore & negative:
         raise ValueError(f"{dataset}: a class is listed twice in its mapping")
     return table, ignore, negative
@@ -125,7 +138,11 @@ def check_vocabulary(dataset, source_names):
         raise UnmappedClassError(
             f"{dataset}: unreviewed source classes {unknown}. Add them to panoramic/labels.py "
             "MAPPINGS (map, ignore or negative) after reading the dataset's definitions.")
-    missing = sorted(k for k in spec_names(dataset) if norm(k) not in {norm(n) for n in source_names})
+    present = {norm(n) for n in source_names}
+    aliases = MAPPINGS[dataset].get("aliases", {})
+    missing = sorted(k for k in spec_names(dataset)
+                     if norm(k) not in present
+                     and not any(norm(c) == norm(k) and norm(a) in present for a, c in aliases.items()))
     return {"unknown": unknown, "expected_but_absent": missing}
 
 

@@ -96,3 +96,27 @@ def verify(path, sha256=None, md5=None):
             raise ValueError(f"MD5 mismatch for {path}: {result['md5']} != {md5}")
     result["verified"] = bool(sha256 or md5)
     return result
+
+
+def rclone_copyto(local, remote, attempts=3, log=print):
+    """Upload one file with rclone; raises with rclone's stderr (credentials scrubbed) on failure."""
+    import os
+    import shutil
+    import subprocess
+
+    if shutil.which("rclone") is None:
+        raise RuntimeError("rclone is not installed on this machine")
+    secrets = [v for k, v in os.environ.items() if k.startswith("RCLONE_CONFIG_") and len(v) > 8]
+    last = ""
+    for attempt in range(1, attempts + 1):
+        result = subprocess.run(["rclone", "copyto", str(local), remote, "--retries", "3",
+                                 "--low-level-retries", "5"], capture_output=True, text=True)
+        if result.returncode == 0:
+            return
+        last = (result.stderr or result.stdout).strip()[-600:]
+        for secret in secrets:
+            last = last.replace(secret, "***")
+        log(f"[upload] {Path(local).name}: attempt {attempt}/{attempts} rc={result.returncode}: {last}")
+        if attempt < attempts:
+            time.sleep(10 * attempt)
+    raise RuntimeError(f"rclone copyto {Path(local).name} failed after {attempts} attempts: {last}")

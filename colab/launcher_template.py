@@ -23,18 +23,28 @@ JOBS = {"prepare": "panoramic.prepare", "smoke": "panoramic.smoke", "train": "pa
         "evaluate": "panoramic.evaluate"}
 DRIVE_ROOT = Path("/content/drive/MyDrive/ml-orchestrator")
 REMOTE = os.environ.get("PANO_RCLONE_REMOTE", "gdrive:ml-orchestrator").rstrip("/")
-SYNC_MINUTES = float(os.environ.get("PANO_SYNC_MINUTES", "10"))
+SYNC_MINUTES = float(os.environ.get("PANO_SYNC_MINUTES", "5"))
 
 
 def log(message):
     print(f"[launcher] {message}", flush=True)
 
 
+def scrub(text):
+    for key, value in os.environ.items():
+        if key.startswith("RCLONE_CONFIG_") and len(value) > 8:
+            text = text.replace(value, "***")
+    return text
+
+
 def rclone(*args, check=True):
     command = ["rclone", *args, "--transfers", "4", "--retries", "3", "--low-level-retries", "5"]
     result = subprocess.run(command, capture_output=True, text=True)
-    if result.returncode and check:
-        raise RuntimeError(f"rclone {args[0]} failed: {result.stderr.strip()[-500:]}")
+    if result.returncode:
+        detail = scrub((result.stderr or result.stdout).strip()[-600:])
+        log(f"rclone {args[0]} {' '.join(a for a in args[1:3])} failed rc={result.returncode}: {detail}")
+        if check:
+            raise RuntimeError(f"rclone {args[0]} failed (rc={result.returncode})")
     return result.returncode == 0
 
 
@@ -51,7 +61,7 @@ def rclone_ready():
 
 class Storage:
     def __init__(self, job, args):
-        self.mode, self.stop = "local", threading.Event()
+        self.mode, self.stop, self.ok = "local", threading.Event(), True
         if os.path.ismount("/content/drive"):
             self.mode = "mount"
         elif rclone_ready():
@@ -81,12 +91,15 @@ class Storage:
 
     def push(self):
         if self.mode != "rclone":
-            return
+            return True
+        ok = True
         for sub in ("datasets", "checkpoints", "results"):
             local = DRIVE_ROOT / sub
             if local.exists():
-                rclone("copy", str(local), f"{REMOTE}/{sub}", "--exclude", "*.tmp", check=False)
-        log("synced outputs to Drive")
+                ok &= rclone("copy", str(local), f"{REMOTE}/{sub}", "--exclude", "*.tmp", check=False)
+        log("synced outputs to Drive" if ok else "SYNC TO DRIVE FAILED (see rclone errors above)")
+        self.ok = self.ok and ok
+        return ok
 
     def start_background(self):
         if self.mode != "rclone" or SYNC_MINUTES <= 0:
@@ -100,6 +113,8 @@ class Storage:
     def finish(self):
         self.stop.set()
         self.push()
+        if not self.ok:
+            raise SystemExit("[launcher] outputs may NOT be on Drive; do not trust this run's results")
 
 
 def main():
@@ -132,6 +147,8 @@ def main():
     module = importlib.import_module(JOBS[job])
     if job == "prepare" and not has_out:
         args += ["--out", str(DRIVE_ROOT / "datasets" / "panoramic_v1")]
+    if job == "prepare" and storage.mode == "rclone" and "--rclone-dest" not in args:
+        args += ["--rclone-dest", f"{REMOTE}/datasets/panoramic_v1"]
     storage.start_background()
     try:
         module.main(args)

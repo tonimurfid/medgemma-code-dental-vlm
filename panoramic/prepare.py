@@ -214,6 +214,8 @@ def main(argv=None):
     parser.add_argument("--quality", type=int, default=92)
     parser.add_argument("--keep-archives", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--rclone-dest", help="Upload each finished zip/summary to this rclone folder at once "
+                                              "(e.g. gdrive:ml-orchestrator/datasets/panoramic_v1)")
     parser.add_argument("--from-extracted", type=Path,
                         help="Skip download: folder with one already-extracted subfolder per dataset (tests)")
     args = parser.parse_args(argv)
@@ -239,9 +241,19 @@ def main(argv=None):
         if (staging / name).exists():
             shutil.rmtree(staging / name)
         staging.mkdir(parents=True, exist_ok=True)
-        rows, vocab_report, notes, vocabulary = convert(name, extracted, staging, args.max_side, args.quality)
+        try:
+            rows, vocab_report, notes, vocabulary = convert(name, extracted, staging, args.max_side, args.quality)
+        except (labels.UnmappedClassError, ValueError) as error:  # one dataset's label problem must not lose the others
+            log(f"[{name}] conversion failed, skipped: {type(error).__name__}: {error}")
+            results[name] = f"conversion_failed: {error}"
+            shutil.rmtree(staging / name, ignore_errors=True)
+            continue
         summary = summarize(name, rows, vocab_report, notes, vocabulary, provenance)
         package(name, staging, rows, summary, args.out, args.max_side)
+        if args.rclone_dest:
+            for artifact in (f"{name}.zip", f"{name}.summary.json"):
+                fetch.rclone_copyto(args.out / artifact, f"{args.rclone_dest.rstrip('/')}/{artifact}", log=log)
+            log(f"[{name}] uploaded to {args.rclone_dest}")
         if not args.from_extracted:
             shutil.rmtree(extracted)
         shutil.rmtree(staging / name)
@@ -256,10 +268,12 @@ def main(argv=None):
     if "panoradent" in present and len(present) > 1:
         report = cross_dataset_overlap(args.out, present)
         log("[overlap] near-duplicates vs PanoraDent: " + json.dumps({k: v["count"] for k, v in report.items()}))
+        if args.rclone_dest:
+            fetch.rclone_copyto(args.out / "overlap_report.json", f"{args.rclone_dest.rstrip('/')}/overlap_report.json", log=log)
     log("[done] " + json.dumps(results))
-    failed = [n for n, r in results.items() if str(r).startswith("download_failed")]
+    failed = [n for n, r in results.items() if str(r).startswith(("download_failed", "conversion_failed"))]
     if failed:
-        raise SystemExit(f"Download failed for {failed}; rerun later (finished datasets are skipped)")
+        raise SystemExit(f"Failed datasets: {failed}; fix and rerun (finished datasets are skipped)")
     return results
 
 

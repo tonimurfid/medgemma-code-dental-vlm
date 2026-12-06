@@ -12,8 +12,8 @@ PANORADENT = ["Attrition", "Cyst", "Dental Caries", "Endodontically Treated Toot
 MOPG = ["Missing Teeth", "Dental Crown", "Root Canal", "Caries", "Broken Down Teeth", "Wisdom Teeth",
         "No Target Findings"]
 DENTALOPG = ["BDR", "Bridge", "Cap", "Caries", "Distoangular Impaction", "Filling", "Horizontal Impaction",
-             "Missing Teeth", "Mixed Dentition", "Normal Teeth", "Periodontitis", "Root Canal Treatment",
-             "Unerupted Wisdom Teeth", "Apical Abscess"]
+             "Missing Teeth", "Mixed Dentition", "Normal Teeth", "Periodontities", "Rootcanel",
+             "Unerupted Wisdom Teeth", "apical abscss"]
 DENTEX = ["Impacted", "Caries", "Periapical Lesion", "Deep Caries"]
 
 
