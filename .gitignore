@@ -9,3 +9,4 @@ outputs/
 .env
 .huggingface/
 wandb/
+pano_src/

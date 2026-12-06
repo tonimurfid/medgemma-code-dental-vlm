@@ -73,22 +73,30 @@ Per dataset: macro/micro F1, exact match over scored classes, per-class precisio
 specificity, invalid rate and image-bootstrap 95% CIs. `--image-control shuffled` gives each
 image another image's pixels (same labels) to test image reliance.
 
-## Running through mlctl
+## Running through mlctl (from the VPS)
 
-The repository is private, so the Colab VM does not clone it. `colab/make_launcher.py`
-packs `panoramic/` into one script that `mlctl run` uploads. CPU jobs are free; GPU jobs
-spend compute units and need explicit approval.
+Run `mlctl` on the VPS (`ssh ubuntu@100.92.6.6`) inside tmux so the laptop can be off. The
+VPS only controls the job; downloads and processing happen on the Colab VM. The repository
+is private, so the Colab VM does not clone it: `colab/make_launcher.py` packs `panoramic/`
+into one script that `mlctl run` uploads.
+
+Storage: with `--no-drive` (unattended `colab run`, no Drive consent page) the launcher
+mirrors `MyDrive/ml-orchestrator` locally and syncs it with rclone (`gdrive:ml-orchestrator`
+by default, `PANO_RCLONE_REMOTE` to change), pulling datasets/checkpoints before the job and
+pushing outputs every 10 minutes and at the end (`rclone copy`, never deletes). The VM needs
+an rclone config for that remote (config file or `RCLONE_CONFIG_*` variables). When Drive is
+mounted (`mlctl run` without `--no-drive`), the mount is used directly.
 
 ```bash
-python colab/make_launcher.py -o ~/ml-orchestrator/staging/pano_job.py
-# Free CPU runtime, Drive mounted:
-mlctl run ~/ml-orchestrator/staging/pano_job.py --tmux pano_prep -- prepare
-mlctl run ~/ml-orchestrator/staging/pano_job.py --tmux pano_smoke -- smoke \
+python colab/make_launcher.py -o pano_job.py          # build anywhere, copy to the VPS
+# Free CPU runtime:
+mlctl run pano_job.py --no-drive --tmux pano_prep -- prepare
+mlctl run pano_job.py --no-drive --tmux pano_smoke -- smoke \
     --report /content/drive/MyDrive/ml-orchestrator/results/panoramic/smoke_cpu.json
 # Paid (L4), only after approval:
-mlctl run ~/ml-orchestrator/staging/pano_job.py --gpu L4 --tmux -- train --model medgemma15 --run-name pano_mg15_s42 --wandb
-mlctl run ~/ml-orchestrator/staging/pano_job.py --gpu L4 --tmux -- evaluate --adapter /content/drive/MyDrive/ml-orchestrator/checkpoints/pano_mg15_s42/adapter
-mlctl run ~/ml-orchestrator/staging/pano_job.py --gpu L4 --tmux -- evaluate --model medgemma15
+mlctl run pano_job.py --no-drive --gpu L4 --tmux -- train --model medgemma15 --run-name pano_mg15_s42 --wandb
+mlctl run pano_job.py --no-drive --gpu L4 --tmux -- evaluate --adapter /content/drive/MyDrive/ml-orchestrator/checkpoints/pano_mg15_s42/adapter
+mlctl run pano_job.py --no-drive --gpu L4 --tmux -- evaluate --model medgemma15
 mlctl gpu status; mlctl usage   # confirm the VM stopped
 ```
 
