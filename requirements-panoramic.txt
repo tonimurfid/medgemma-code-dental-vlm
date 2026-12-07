@@ -1,0 +1,10 @@
+# Panoramic pipeline (MedGemma 1.5 4B and MedGemma 2 E4B). Gemma 4 needs transformers 5.x.
+# Colab already provides torch, pillow and numpy; colab/make_launcher.py installs the rest.
+torch>=2.6
+transformers>=5.5,<6
+peft>=0.17,<1
+accelerate>=1.4,<2
+bitsandbytes>=0.46,<1
+pillow>=11
+numpy>=1.26
+pyyaml>=6
