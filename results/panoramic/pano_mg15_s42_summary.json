@@ -1,0 +1,681 @@
+{
+  "name": "pano_mg15_s42",
+  "model": "google/medgemma-1.5-4b-it",
+  "adapter": "/content/drive/MyDrive/ml-orchestrator/checkpoints/pano_mg15_s42/adapter",
+  "prompt_version": 1,
+  "image_mode": "native",
+  "image_tokens": null,
+  "image_control": "matched",
+  "partial_debug_run": false,
+  "tiny_random": false,
+  "results": {
+    "panoradent:test": {
+      "overlap_excluded": 0,
+      "strict": {
+        "images": 189,
+        "exact_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated",
+            "impacted_tooth",
+            "periapical_lesion",
+            "retained_root",
+            "tooth_fracture"
+          ],
+          "macro_f1": 0.49138221356095635,
+          "micro_f1": 0.6775407779171895,
+          "exact_match_over_scored_classes": 0.20105820105820105,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.47904191616766467,
+              "precision": 0.5797101449275363,
+              "recall": 0.40816326530612246,
+              "specificity": 0.6813186813186813,
+              "positives": 98,
+              "predicted": 69
+            },
+            "missing_tooth": {
+              "f1": 0.8754448398576512,
+              "precision": 0.8541666666666666,
+              "recall": 0.8978102189781022,
+              "specificity": 0.5961538461538461,
+              "positives": 137,
+              "predicted": 144
+            },
+            "root_canal_treated": {
+              "f1": 0.8543689320388349,
+              "precision": 0.8,
+              "recall": 0.9166666666666666,
+              "specificity": 0.9219858156028369,
+              "positives": 48,
+              "predicted": 55
+            },
+            "impacted_tooth": {
+              "f1": 0.6114649681528662,
+              "precision": 0.6486486486486487,
+              "recall": 0.5783132530120482,
+              "specificity": 0.7547169811320755,
+              "positives": 83,
+              "predicted": 74
+            },
+            "periapical_lesion": {
+              "f1": 0.2,
+              "precision": 0.25,
+              "recall": 0.16666666666666666,
+              "specificity": 0.9661016949152542,
+              "positives": 12,
+              "predicted": 8
+            },
+            "retained_root": {
+              "f1": 0.41935483870967744,
+              "precision": 0.65,
+              "recall": 0.30952380952380953,
+              "specificity": 0.9523809523809523,
+              "positives": 42,
+              "predicted": 20
+            },
+            "tooth_fracture": {
+              "f1": 0.0,
+              "precision": null,
+              "recall": 0.0,
+              "specificity": 1.0,
+              "positives": 7,
+              "predicted": 0
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.44495370856958505,
+              0.5368798202499062
+            ],
+            "micro_f1": [
+              0.6442376715507059,
+              0.711300179187505
+            ]
+          }
+        },
+        "with_approximate_classes": "same as exact_classes"
+      },
+      "lenient": {
+        "images": 189,
+        "exact_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated",
+            "impacted_tooth",
+            "periapical_lesion",
+            "retained_root",
+            "tooth_fracture"
+          ],
+          "macro_f1": 0.49138221356095635,
+          "micro_f1": 0.6775407779171895,
+          "exact_match_over_scored_classes": 0.20105820105820105,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.47904191616766467,
+              "precision": 0.5797101449275363,
+              "recall": 0.40816326530612246,
+              "specificity": 0.6813186813186813,
+              "positives": 98,
+              "predicted": 69
+            },
+            "missing_tooth": {
+              "f1": 0.8754448398576512,
+              "precision": 0.8541666666666666,
+              "recall": 0.8978102189781022,
+              "specificity": 0.5961538461538461,
+              "positives": 137,
+              "predicted": 144
+            },
+            "root_canal_treated": {
+              "f1": 0.8543689320388349,
+              "precision": 0.8,
+              "recall": 0.9166666666666666,
+              "specificity": 0.9219858156028369,
+              "positives": 48,
+              "predicted": 55
+            },
+            "impacted_tooth": {
+              "f1": 0.6114649681528662,
+              "precision": 0.6486486486486487,
+              "recall": 0.5783132530120482,
+              "specificity": 0.7547169811320755,
+              "positives": 83,
+              "predicted": 74
+            },
+            "periapical_lesion": {
+              "f1": 0.2,
+              "precision": 0.25,
+              "recall": 0.16666666666666666,
+              "specificity": 0.9661016949152542,
+              "positives": 12,
+              "predicted": 8
+            },
+            "retained_root": {
+              "f1": 0.41935483870967744,
+              "precision": 0.65,
+              "recall": 0.30952380952380953,
+              "specificity": 0.9523809523809523,
+              "positives": 42,
+              "predicted": 20
+            },
+            "tooth_fracture": {
+              "f1": 0.0,
+              "precision": null,
+              "recall": 0.0,
+              "specificity": 1.0,
+              "positives": 7,
+              "predicted": 0
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.44495370856958505,
+              0.5368798202499062
+            ],
+            "micro_f1": [
+              0.6442376715507059,
+              0.711300179187505
+            ]
+          }
+        },
+        "with_approximate_classes": "same as exact_classes"
+      },
+      "seconds_per_image": 1.0425498447720967
+    },
+    "mopg7:all": {
+      "overlap_excluded": 0,
+      "strict": {
+        "images": 1941,
+        "exact_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated"
+          ],
+          "macro_f1": 0.6436164992355838,
+          "micro_f1": 0.670383275261324,
+          "exact_match_over_scored_classes": 0.2936630602782071,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.40558510638297873,
+              "precision": 0.42837078651685395,
+              "recall": 0.3851010101010101,
+              "specificity": 0.6457789382071366,
+              "positives": 792,
+              "predicted": 712
+            },
+            "missing_tooth": {
+              "f1": 0.7681314755269739,
+              "precision": 0.6402620607504467,
+              "recall": 0.9598214285714286,
+              "specificity": 0.26431181485992694,
+              "positives": 1120,
+              "predicted": 1679
+            },
+            "root_canal_treated": {
+              "f1": 0.7571329157967989,
+              "precision": 0.6522781774580336,
+              "recall": 0.9021558872305141,
+              "specificity": 0.7832585949177877,
+              "positives": 603,
+              "predicted": 834
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.6302356520623257,
+              0.6559936073685173
+            ],
+            "micro_f1": [
+              0.6581401400969249,
+              0.682157967747529
+            ]
+          }
+        },
+        "with_approximate_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated",
+            "retained_root"
+          ],
+          "macro_f1": 0.5727287410387992,
+          "micro_f1": 0.6405290505432215,
+          "exact_match_over_scored_classes": 0.24008243173621843,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.40558510638297873,
+              "precision": 0.42837078651685395,
+              "recall": 0.3851010101010101,
+              "specificity": 0.6457789382071366,
+              "positives": 792,
+              "predicted": 712
+            },
+            "missing_tooth": {
+              "f1": 0.7681314755269739,
+              "precision": 0.6402620607504467,
+              "recall": 0.9598214285714286,
+              "specificity": 0.26431181485992694,
+              "positives": 1120,
+              "predicted": 1679
+            },
+            "root_canal_treated": {
+              "f1": 0.7571329157967989,
+              "precision": 0.6522781774580336,
+              "recall": 0.9021558872305141,
+              "specificity": 0.7832585949177877,
+              "positives": 603,
+              "predicted": 834
+            },
+            "retained_root": {
+              "f1": 0.36006546644844517,
+              "precision": 0.41825095057034223,
+              "recall": 0.3160919540229885,
+              "specificity": 0.903954802259887,
+              "positives": 348,
+              "predicted": 263
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.5564787013565278,
+              0.5888694815984208
+            ],
+            "micro_f1": [
+              0.6281006092498027,
+              0.6519587116476778
+            ]
+          }
+        }
+      },
+      "lenient": {
+        "images": 1941,
+        "exact_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated"
+          ],
+          "macro_f1": 0.6436164992355838,
+          "micro_f1": 0.670383275261324,
+          "exact_match_over_scored_classes": 0.2936630602782071,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.40558510638297873,
+              "precision": 0.42837078651685395,
+              "recall": 0.3851010101010101,
+              "specificity": 0.6457789382071366,
+              "positives": 792,
+              "predicted": 712
+            },
+            "missing_tooth": {
+              "f1": 0.7681314755269739,
+              "precision": 0.6402620607504467,
+              "recall": 0.9598214285714286,
+              "specificity": 0.26431181485992694,
+              "positives": 1120,
+              "predicted": 1679
+            },
+            "root_canal_treated": {
+              "f1": 0.7571329157967989,
+              "precision": 0.6522781774580336,
+              "recall": 0.9021558872305141,
+              "specificity": 0.7832585949177877,
+              "positives": 603,
+              "predicted": 834
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.6302356520623257,
+              0.6559936073685173
+            ],
+            "micro_f1": [
+              0.6581401400969249,
+              0.682157967747529
+            ]
+          }
+        },
+        "with_approximate_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated",
+            "retained_root"
+          ],
+          "macro_f1": 0.5727287410387992,
+          "micro_f1": 0.6405290505432215,
+          "exact_match_over_scored_classes": 0.24008243173621843,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.40558510638297873,
+              "precision": 0.42837078651685395,
+              "recall": 0.3851010101010101,
+              "specificity": 0.6457789382071366,
+              "positives": 792,
+              "predicted": 712
+            },
+            "missing_tooth": {
+              "f1": 0.7681314755269739,
+              "precision": 0.6402620607504467,
+              "recall": 0.9598214285714286,
+              "specificity": 0.26431181485992694,
+              "positives": 1120,
+              "predicted": 1679
+            },
+            "root_canal_treated": {
+              "f1": 0.7571329157967989,
+              "precision": 0.6522781774580336,
+              "recall": 0.9021558872305141,
+              "specificity": 0.7832585949177877,
+              "positives": 603,
+              "predicted": 834
+            },
+            "retained_root": {
+              "f1": 0.36006546644844517,
+              "precision": 0.41825095057034223,
+              "recall": 0.3160919540229885,
+              "specificity": 0.903954802259887,
+              "positives": 348,
+              "predicted": 263
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.5564787013565278,
+              0.5888694815984208
+            ],
+            "micro_f1": [
+              0.6281006092498027,
+              0.6519587116476778
+            ]
+          }
+        }
+      },
+      "seconds_per_image": 1.1694191812793353
+    },
+    "dentalopg:all": {
+      "overlap_excluded": 0,
+      "strict": {
+        "images": 1525,
+        "exact_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated"
+          ],
+          "macro_f1": 0.6034719936926297,
+          "micro_f1": 0.6057667772390916,
+          "exact_match_over_scored_classes": 0.26754098360655737,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.4579710144927536,
+              "precision": 0.6183953033268101,
+              "recall": 0.36363636363636365,
+              "specificity": 0.7027439024390244,
+              "positives": 869,
+              "predicted": 511
+            },
+            "missing_tooth": {
+              "f1": 0.7007299270072993,
+              "precision": 0.5777777777777777,
+              "recall": 0.8901569186875892,
+              "specificity": 0.44660194174757284,
+              "positives": 701,
+              "predicted": 1080
+            },
+            "root_canal_treated": {
+              "f1": 0.6517150395778364,
+              "precision": 0.5289079229122056,
+              "recall": 0.8487972508591065,
+              "specificity": 0.8217179902755267,
+              "positives": 291,
+              "predicted": 467
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.5869889889750256,
+              0.6206490230236172
+            ],
+            "micro_f1": [
+              0.5901575721587173,
+              0.6224501420192254
+            ]
+          }
+        },
+        "with_approximate_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated",
+            "impacted_tooth",
+            "periapical_lesion",
+            "retained_root"
+          ],
+          "macro_f1": 0.4320413356678871,
+          "micro_f1": 0.5395738203957382,
+          "exact_match_over_scored_classes": 0.14950819672131146,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.4579710144927536,
+              "precision": 0.6183953033268101,
+              "recall": 0.36363636363636365,
+              "specificity": 0.7027439024390244,
+              "positives": 869,
+              "predicted": 511
+            },
+            "missing_tooth": {
+              "f1": 0.7007299270072993,
+              "precision": 0.5777777777777777,
+              "recall": 0.8901569186875892,
+              "specificity": 0.44660194174757284,
+              "positives": 701,
+              "predicted": 1080
+            },
+            "root_canal_treated": {
+              "f1": 0.6517150395778364,
+              "precision": 0.5289079229122056,
+              "recall": 0.8487972508591065,
+              "specificity": 0.8217179902755267,
+              "positives": 291,
+              "predicted": 467
+            },
+            "impacted_tooth": {
+              "f1": 0.41514726507713884,
+              "precision": 0.3274336283185841,
+              "recall": 0.5670498084291188,
+              "specificity": 0.759493670886076,
+              "positives": 261,
+              "predicted": 452
+            },
+            "periapical_lesion": {
+              "f1": 0.05172413793103448,
+              "precision": 0.10344827586206896,
+              "recall": 0.034482758620689655,
+              "specificity": 0.9819193324061196,
+              "positives": 87,
+              "predicted": 29
+            },
+            "retained_root": {
+              "f1": 0.31496062992125984,
+              "precision": 0.7619047619047619,
+              "recall": 0.19851116625310175,
+              "specificity": 0.9777183600713012,
+              "positives": 403,
+              "predicted": 105
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.413749275445066,
+              0.45000864986397393
+            ],
+            "micro_f1": [
+              0.5250976712344726,
+              0.554703060170821
+            ]
+          }
+        }
+      },
+      "lenient": {
+        "images": 1525,
+        "exact_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated"
+          ],
+          "macro_f1": 0.6034719936926297,
+          "micro_f1": 0.6057667772390916,
+          "exact_match_over_scored_classes": 0.26754098360655737,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.4579710144927536,
+              "precision": 0.6183953033268101,
+              "recall": 0.36363636363636365,
+              "specificity": 0.7027439024390244,
+              "positives": 869,
+              "predicted": 511
+            },
+            "missing_tooth": {
+              "f1": 0.7007299270072993,
+              "precision": 0.5777777777777777,
+              "recall": 0.8901569186875892,
+              "specificity": 0.44660194174757284,
+              "positives": 701,
+              "predicted": 1080
+            },
+            "root_canal_treated": {
+              "f1": 0.6517150395778364,
+              "precision": 0.5289079229122056,
+              "recall": 0.8487972508591065,
+              "specificity": 0.8217179902755267,
+              "positives": 291,
+              "predicted": 467
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.5869889889750256,
+              0.6206490230236172
+            ],
+            "micro_f1": [
+              0.5901575721587173,
+              0.6224501420192254
+            ]
+          }
+        },
+        "with_approximate_classes": {
+          "classes": [
+            "caries",
+            "missing_tooth",
+            "root_canal_treated",
+            "impacted_tooth",
+            "periapical_lesion",
+            "retained_root"
+          ],
+          "macro_f1": 0.4320413356678871,
+          "micro_f1": 0.5395738203957382,
+          "exact_match_over_scored_classes": 0.14950819672131146,
+          "invalid_rate": 0.0,
+          "per_class": {
+            "caries": {
+              "f1": 0.4579710144927536,
+              "precision": 0.6183953033268101,
+              "recall": 0.36363636363636365,
+              "specificity": 0.7027439024390244,
+              "positives": 869,
+              "predicted": 511
+            },
+            "missing_tooth": {
+              "f1": 0.7007299270072993,
+              "precision": 0.5777777777777777,
+              "recall": 0.8901569186875892,
+              "specificity": 0.44660194174757284,
+              "positives": 701,
+              "predicted": 1080
+            },
+            "root_canal_treated": {
+              "f1": 0.6517150395778364,
+              "precision": 0.5289079229122056,
+              "recall": 0.8487972508591065,
+              "specificity": 0.8217179902755267,
+              "positives": 291,
+              "predicted": 467
+            },
+            "impacted_tooth": {
+              "f1": 0.41514726507713884,
+              "precision": 0.3274336283185841,
+              "recall": 0.5670498084291188,
+              "specificity": 0.759493670886076,
+              "positives": 261,
+              "predicted": 452
+            },
+            "periapical_lesion": {
+              "f1": 0.05172413793103448,
+              "precision": 0.10344827586206896,
+              "recall": 0.034482758620689655,
+              "specificity": 0.9819193324061196,
+              "positives": 87,
+              "predicted": 29
+            },
+            "retained_root": {
+              "f1": 0.31496062992125984,
+              "precision": 0.7619047619047619,
+              "recall": 0.19851116625310175,
+              "specificity": 0.9777183600713012,
+              "positives": 403,
+              "predicted": 105
+            }
+          },
+          "bootstrap_95ci_images": {
+            "macro_f1": [
+              0.413749275445066,
+              0.45000864986397393
+            ],
+            "micro_f1": [
+              0.5250976712344726,
+              0.554703060170821
+            ]
+          }
+        }
+      },
+      "seconds_per_image": 0.9487505768947914
+    }
+  },
+  "summary_of": "gdrive:ml-orchestrator/results/panoramic/pano_mg15_s42.json (per-image predictions removed)",
+  "training": {
+    "run_name": "pano_mg15_s42",
+    "launcher_commit": "e0b60a3",
+    "gpu": "Colab NVIDIA L4",
+    "train_images": 915,
+    "val_images": 191,
+    "sampling": "sqrt_inverse",
+    "epochs": 3,
+    "global_step": 345,
+    "best_checkpoint": "checkpoint-345",
+    "best_eval_loss": 0.3161921501159668,
+    "minutes": 86.18570204178492,
+    "peak_allocated_gib": 7.787203311920166,
+    "peak_reserved_gib": 8.365234375,
+    "lora_targets": 238,
+    "trainable_parameters": 29802496,
+    "trainable_fraction": 0.01183,
+    "first_example_tokens": 361,
+    "first_example_image_tokens": 256,
+    "date": "2026-12-07"
+  }
+}
