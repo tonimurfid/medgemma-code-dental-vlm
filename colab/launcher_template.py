@@ -15,6 +15,8 @@ import sys
 import threading
 import time
 import zipfile
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # less fragmentation on small GPUs
 from pathlib import Path
 
 BUNDLE = "@BUNDLE@"

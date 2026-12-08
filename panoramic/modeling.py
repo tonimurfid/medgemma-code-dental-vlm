@@ -91,6 +91,11 @@ def load_model(model_id, mode, dtype=None):
             raise RuntimeError("This GPU has no bf16 support (e.g. T4). Use L4 or better.")
         dtype = torch.bfloat16
     kwargs = {"dtype": dtype, "device_map": {"": 0}}
+    config = AutoConfig.from_pretrained(model_id)
+    if getattr(config, "audio_config", None) is not None:
+        # Images only: do not load the audio tower (Gemma 4 / MedGemma 2). Saves GPU memory so E4B fits an L4.
+        config.audio_config = None
+        kwargs["config"] = config
     if mode == "qlora":
         from transformers import BitsAndBytesConfig
 
