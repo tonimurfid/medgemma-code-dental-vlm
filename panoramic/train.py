@@ -101,7 +101,7 @@ def main(argv=None):
     print(f"[train] images train={len(train_rows)} val={len(val_rows)}; sampling={json.dumps(sampling)}", flush=True)
 
     import torch
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from peft import LoraConfig, get_peft_model
     from transformers import Trainer, TrainingArguments, set_seed
 
     set_seed(args.seed)  # before LoRA initialisation
@@ -110,7 +110,8 @@ def main(argv=None):
     mode = "tiny" if args.tiny_random else "qlora"
     model, dtype = modeling.load_model(args.model_id, mode)
     if mode == "qlora":
-        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+        half = modeling.prepare_qlora(model)
+        print(f"[train] frozen embedding parameters kept in {dtype}: {half:,}", flush=True)
     else:
         model.enable_input_require_grads()
     targets = modeling.lora_targets(model, args.lora_vision)
