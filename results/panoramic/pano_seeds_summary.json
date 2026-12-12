@@ -1,0 +1,286 @@
+{
+  "description": "Fine-tuned adapters, strict scoring, exact classes; mean and sample SD over seeds",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "models": {
+    "pano_mg15": {
+      "label": "MedGemma 1.5 4B (QLoRA)",
+      "per_seed": {
+        "42": {
+          "panoradent:test": {
+            "macro_f1": 0.49138221356095635,
+            "micro_f1": 0.6775407779171895,
+            "invalid_rate": 0.0,
+            "images": 189
+          },
+          "mopg7:all": {
+            "macro_f1": 0.6436164992355838,
+            "micro_f1": 0.670383275261324,
+            "invalid_rate": 0.0,
+            "images": 1941
+          },
+          "dentalopg:all": {
+            "macro_f1": 0.6034719936926297,
+            "micro_f1": 0.6057667772390916,
+            "invalid_rate": 0.0,
+            "images": 1525
+          }
+        },
+        "43": {
+          "panoradent:test": {
+            "macro_f1": 0.4973111062681545,
+            "micro_f1": 0.6750285062713797,
+            "invalid_rate": 0.0,
+            "images": 189
+          },
+          "mopg7:all": {
+            "macro_f1": 0.6934755199785146,
+            "micro_f1": 0.6941536479304236,
+            "invalid_rate": 0.0,
+            "images": 1941
+          },
+          "dentalopg:all": {
+            "macro_f1": 0.6401948451084213,
+            "micro_f1": 0.6319980094550883,
+            "invalid_rate": 0.0,
+            "images": 1525
+          }
+        },
+        "44": {
+          "panoradent:test": {
+            "macro_f1": 0.5153989572284647,
+            "micro_f1": 0.6895705521472393,
+            "invalid_rate": 0.0,
+            "images": 189
+          },
+          "mopg7:all": {
+            "macro_f1": 0.6655255996387567,
+            "micro_f1": 0.6825396825396826,
+            "invalid_rate": 0.0,
+            "images": 1941
+          },
+          "dentalopg:all": {
+            "macro_f1": 0.5799943680125408,
+            "micro_f1": 0.5777071750066191,
+            "invalid_rate": 0.0,
+            "images": 1525
+          }
+        }
+      },
+      "aggregate": {
+        "panoradent:test": {
+          "macro_f1": {
+            "mean": 0.5013640923525252,
+            "sd": 0.012510835953195852,
+            "n": 3,
+            "min": 0.49138221356095635,
+            "max": 0.5153989572284647
+          },
+          "micro_f1": {
+            "mean": 0.6807132787786028,
+            "sd": 0.007772795240494415,
+            "n": 3,
+            "min": 0.6750285062713797,
+            "max": 0.6895705521472393
+          }
+        },
+        "mopg7:all": {
+          "macro_f1": {
+            "mean": 0.667539206284285,
+            "sd": 0.02499042709025174,
+            "n": 3,
+            "min": 0.6436164992355838,
+            "max": 0.6934755199785146
+          },
+          "micro_f1": {
+            "mean": 0.6823588685771433,
+            "sd": 0.011886217837216152,
+            "n": 3,
+            "min": 0.670383275261324,
+            "max": 0.6941536479304236
+          }
+        },
+        "dentalopg:all": {
+          "macro_f1": {
+            "mean": 0.6078870689378639,
+            "sd": 0.030342116401278242,
+            "n": 3,
+            "min": 0.5799943680125408,
+            "max": 0.6401948451084213
+          },
+          "micro_f1": {
+            "mean": 0.605157320566933,
+            "sd": 0.0271505479567946,
+            "n": 3,
+            "min": 0.5777071750066191,
+            "max": 0.6319980094550883
+          }
+        }
+      },
+      "training": {
+        "42": {
+          "seed": 42,
+          "device": "NVIDIA L4",
+          "best_eval_loss": 0.3161921501159668,
+          "best_checkpoint": "checkpoint-345",
+          "minutes": 86.18570204178492
+        },
+        "43": {
+          "seed": 43,
+          "device": "NVIDIA L4",
+          "best_eval_loss": 0.3367960751056671,
+          "best_checkpoint": "checkpoint-250",
+          "minutes": 86.47685025135677
+        },
+        "44": {
+          "seed": 44,
+          "device": "NVIDIA A100-SXM4-40GB",
+          "best_eval_loss": 0.30967026948928833,
+          "best_checkpoint": "checkpoint-300",
+          "minutes": 62.48985770543416
+        }
+      }
+    },
+    "pano_mg2": {
+      "label": "MedGemma 2 E4B (QLoRA, 280 image tokens)",
+      "per_seed": {
+        "42": {
+          "panoradent:test": {
+            "macro_f1": 0.4633219747458141,
+            "micro_f1": 0.6601466992665037,
+            "invalid_rate": 0.0,
+            "images": 189
+          },
+          "mopg7:all": {
+            "macro_f1": 0.6826681766413532,
+            "micro_f1": 0.6809698238269667,
+            "invalid_rate": 0.0,
+            "images": 1941
+          },
+          "dentalopg:all": {
+            "macro_f1": 0.5657386028270636,
+            "micro_f1": 0.5462068965517242,
+            "invalid_rate": 0.0,
+            "images": 1525
+          }
+        },
+        "43": {
+          "panoradent:test": {
+            "macro_f1": 0.41040525433016467,
+            "micro_f1": 0.6074498567335244,
+            "invalid_rate": 0.0,
+            "images": 189
+          },
+          "mopg7:all": {
+            "macro_f1": 0.6449200709579607,
+            "micro_f1": 0.6697599354448255,
+            "invalid_rate": 0.0,
+            "images": 1941
+          },
+          "dentalopg:all": {
+            "macro_f1": 0.5688987249586868,
+            "micro_f1": 0.546775130737943,
+            "invalid_rate": 0.0,
+            "images": 1525
+          }
+        },
+        "44": {
+          "panoradent:test": {
+            "macro_f1": 0.4872692547056515,
+            "micro_f1": 0.6619385342789598,
+            "invalid_rate": 0.0,
+            "images": 189
+          },
+          "mopg7:all": {
+            "macro_f1": 0.6958283330555807,
+            "micro_f1": 0.69064505234718,
+            "invalid_rate": 0.0,
+            "images": 1941
+          },
+          "dentalopg:all": {
+            "macro_f1": 0.5875960067460752,
+            "micro_f1": 0.5748727564961157,
+            "invalid_rate": 0.0,
+            "images": 1525
+          }
+        }
+      },
+      "aggregate": {
+        "panoradent:test": {
+          "macro_f1": {
+            "mean": 0.4536654945938768,
+            "sd": 0.039331340494881184,
+            "n": 3,
+            "min": 0.41040525433016467,
+            "max": 0.4872692547056515
+          },
+          "micro_f1": {
+            "mean": 0.6431783634263293,
+            "sd": 0.030954762332334587,
+            "n": 3,
+            "min": 0.6074498567335244,
+            "max": 0.6619385342789598
+          }
+        },
+        "mopg7:all": {
+          "macro_f1": {
+            "mean": 0.6744721935516315,
+            "sd": 0.026425241560962993,
+            "n": 3,
+            "min": 0.6449200709579607,
+            "max": 0.6958283330555807
+          },
+          "micro_f1": {
+            "mean": 0.6804582705396575,
+            "sd": 0.010451951591955026,
+            "n": 3,
+            "min": 0.6697599354448255,
+            "max": 0.69064505234718
+          }
+        },
+        "dentalopg:all": {
+          "macro_f1": {
+            "mean": 0.5740777781772751,
+            "sd": 0.011813275189397471,
+            "n": 3,
+            "min": 0.5657386028270636,
+            "max": 0.5875960067460752
+          },
+          "micro_f1": {
+            "mean": 0.555951594595261,
+            "sd": 0.01638866981427609,
+            "n": 3,
+            "min": 0.5462068965517242,
+            "max": 0.5748727564961157
+          }
+        }
+      },
+      "training": {
+        "42": {
+          "seed": 42,
+          "device": "NVIDIA L4",
+          "best_eval_loss": 0.34553974866867065,
+          "best_checkpoint": "checkpoint-250",
+          "minutes": 68.92348199685415
+        },
+        "43": {
+          "seed": 43,
+          "device": "NVIDIA L4",
+          "best_eval_loss": 0.34469732642173767,
+          "best_checkpoint": "checkpoint-200",
+          "minutes": 69.88646275599798
+        },
+        "44": {
+          "seed": 44,
+          "device": "NVIDIA L4",
+          "best_eval_loss": 0.3438914716243744,
+          "best_checkpoint": "checkpoint-300",
+          "minutes": 70.49851999680202
+        }
+      }
+    }
+  }
+}

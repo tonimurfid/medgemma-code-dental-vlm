@@ -133,5 +133,34 @@ class TinyTrainingTest(unittest.TestCase):
             self.assertEqual(shuffled["name"], "run_shuffled")
 
 
+@unittest.skipIf(torch is None, "torch/transformers/peft are not installed")
+class PrepareQloraTest(unittest.TestCase):
+    def test_embeddings_keep_half_precision_and_everything_is_frozen(self):
+        from panoramic import modeling
+
+        class Tiny(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.embed = torch.nn.Embedding(10, 4)
+                self.norm = torch.nn.LayerNorm(4)
+                self.proj = torch.nn.Linear(4, 4)
+                self.calls = []
+
+            def enable_input_require_grads(self):
+                self.calls.append("inputs")
+
+            def gradient_checkpointing_enable(self):
+                self.calls.append("checkpointing")
+
+        model = Tiny().to(torch.bfloat16)
+        left = modeling.prepare_qlora(model)
+        self.assertEqual(left, 40)
+        self.assertEqual(model.embed.weight.dtype, torch.bfloat16)
+        self.assertEqual(model.norm.weight.dtype, torch.float32)
+        self.assertEqual(model.proj.weight.dtype, torch.float32)
+        self.assertFalse(any(p.requires_grad for p in model.parameters()))
+        self.assertEqual(model.calls, ["inputs", "checkpointing"])
+
+
 if __name__ == "__main__":
     unittest.main()

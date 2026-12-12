@@ -20,4 +20,4 @@ if [[ -n "${GPU:-}" ]]; then
   [[ "$GPU" == "L4" || "$GPU" == "A100" ]] || { echo "only GPU=L4 or GPU=A100 is allowed" >&2; exit 1; }
   gpu_args=(--gpu "$GPU")
 fi
-exec mlctl run staging/pano_job.py --no-drive "${gpu_args[@]}" --tmux "$tmux_name" "${envs[@]}" -- "$@"
+exec mlctl run "${PANO_JOB:-staging/pano_job.py}" --no-drive "${gpu_args[@]}" --tmux "$tmux_name" "${envs[@]}" -- "$@"

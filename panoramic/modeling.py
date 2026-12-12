@@ -91,6 +91,11 @@ def load_model(model_id, mode, dtype=None):
             raise RuntimeError("This GPU has no bf16 support (e.g. T4). Use L4 or better.")
         dtype = torch.bfloat16
     kwargs = {"dtype": dtype, "device_map": {"": 0}}
+    config = AutoConfig.from_pretrained(model_id)
+    if getattr(config, "audio_config", None) is not None:
+        # Images only: do not load the audio tower (Gemma 4 / MedGemma 2). Saves GPU memory so E4B fits an L4.
+        config.audio_config = None
+        kwargs["config"] = config
     if mode == "qlora":
         from transformers import BitsAndBytesConfig
 
@@ -100,6 +105,33 @@ def load_model(model_id, mode, dtype=None):
     elif mode != "bf16":
         raise ValueError(f"Unknown mode {mode}")
     return AutoModelForImageTextToText.from_pretrained(model_id, **kwargs), dtype
+
+
+def prepare_qlora(model):
+    """Freeze a 4-bit base model and enable gradient checkpointing for LoRA training.
+
+    Same steps as ``peft.prepare_model_for_kbit_training`` with one difference: embedding tables keep the
+    dtype they were loaded in. PEFT casts every half-precision parameter to float32; bitsandbytes does not
+    quantise embeddings, and Gemma 4 E4B has about 3.5 billion embedding parameters (token table plus the
+    per-layer input table), so that cast alone needs roughly 14 GiB and does not fit a 22 GiB L4. The frozen
+    tables are only looked up, so bf16 is enough; norms and other small parameters still go to float32.
+    Returns the number of parameters left in half precision.
+    """
+    import torch
+
+    half = (torch.float16, torch.bfloat16)
+    kept = {id(p) for m in model.modules() if isinstance(m, torch.nn.Embedding) for p in m.parameters()}
+    left = 0
+    for parameter in model.parameters():
+        parameter.requires_grad_(False)
+        if parameter.dtype in half:
+            if id(parameter) in kept:
+                left += parameter.numel()
+            else:
+                parameter.data = parameter.data.to(torch.float32)
+    model.enable_input_require_grads()
+    model.gradient_checkpointing_enable()
+    return left
 
 
 def chat(row, image_mode, with_answer=False):
