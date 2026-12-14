@@ -23,7 +23,7 @@ BUNDLE = "@BUNDLE@"
 COMMIT = "@COMMIT@"
 PIP = ["transformers>=5.5,<6", "peft>=0.17,<1", "accelerate>=1.4,<2", "bitsandbytes>=0.46,<1", "pyyaml"]
 JOBS = {"prepare": "panoramic.prepare", "smoke": "panoramic.smoke", "train": "panoramic.train",
-        "evaluate": "panoramic.evaluate"}
+        "evaluate": "panoramic.evaluate", "cnn": "panoramic.cnn_baseline"}
 DRIVE_ROOT = Path("/content/drive/MyDrive/ml-orchestrator")
 REMOTE = os.environ.get("PANO_RCLONE_REMOTE", "gdrive:ml-orchestrator").rstrip("/")
 SYNC_MINUTES = float(os.environ.get("PANO_SYNC_MINUTES", "5"))
@@ -92,17 +92,19 @@ class Storage:
 
     def pull(self, job, args):
         datasets = DRIVE_ROOT / "datasets" / "panoramic_v1"
-        if job in ("smoke", "train", "evaluate"):
+        if job in ("smoke", "train", "evaluate", "cnn"):
             wanted = None  # smoke needs every dataset; train only PanoraDent; evaluate its --sets
             if job == "train":
                 wanted = ["panoradent"]
-            elif job == "evaluate":
+            elif job in ("evaluate", "cnn"):
                 sets = []
                 if "--sets" in args:
                     for token in args[args.index("--sets") + 1:]:
                         if token.startswith("--"):
                             break
                         sets.append(token)
+                if job == "cnn":  # always trains on PanoraDent
+                    sets = ["panoradent"] + (sets or ["mopg7", "dentalopg"])
                 sets = sets or ["panoradent:test", "mopg7:all", "dentalopg:all", "dentex:all"]
                 wanted = sorted({token.split(":")[0] for token in sets})
             filters = []
@@ -170,7 +172,9 @@ def main():
     storage = Storage(job, args)
     if job == "prepare" and storage.mode == "local" and not has_out:
         raise SystemExit("[launcher] no Drive mount and no rclone remote; pass --out or configure rclone")
-    if job != "prepare":
+    if job == "cnn" and not name:
+        raise SystemExit("[launcher] the CNN baseline needs a GPU")
+    if job not in ("prepare", "cnn"):  # Colab already has torch and torchvision
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *PIP])
     source = Path("/content/pano_src") if Path("/content").exists() else Path.cwd() / "pano_src"
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(BUNDLE))) as handle:
