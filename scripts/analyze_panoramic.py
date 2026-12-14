@@ -19,10 +19,12 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from panoramic import labels as L  # noqa: E402
 from panoramic import metrics as M  # noqa: E402
+from panoramic.cnn_baseline import auroc  # noqa: E402
 
 SETS = ("panoradent:test", "mopg7:all", "dentalopg:all")
 SEEDS = (42, 43, 44)
 MODELS = {"mg15": "MedGemma 1.5 4B", "mg2": "MedGemma 2 E4B"}
+CNN = "ResNet-50"
 METRICS = ("balanced_accuracy", "macro_f1", "micro_f1")
 
 
@@ -86,7 +88,7 @@ def trivial(y, rates):
                                              "per_class_f1": guess.tolist()}}
 
 
-def analyze(load, train_rates, draws=5000, seed=42):
+def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
     out = {"method": {"bootstrap_draws": draws, "bootstrap_seed": seed, "unit": "image", "parsing": "strict",
                       "classes": "exact mappings only", "train_seeds": list(SEEDS)}, "sets": {}, "shuffled_control": {}}
     tuned = {m: {s: load(f"pano_{m}_s{s}") for s in SEEDS} for m in MODELS}
@@ -125,6 +127,22 @@ def analyze(load, train_rates, draws=5000, seed=42):
         block["mg2_minus_mg15"] = {
             "seed_mean": difference(mean_of(list(fits["mg2"].values())), mean_of(list(fits["mg15"].values())), classes),
             "per_seed": {s: {k: interval(fits["mg2"][s][k] - fits["mg15"][s][k]) for k in METRICS} for s in SEEDS}}
+        cnn = {s: load(f"cnn_resnet50_s{s}") for s in SEEDS} if with_cnn else {}
+        if cnn:
+            runs = {s: run(cnn[s][spec]) for s in SEEDS}
+            average = mean_of(list(runs.values()))
+            fixed = [run([dict(r, prediction=r["prediction_at_0.5"]) for r in cnn[s][spec]]) for s in SEEDS]
+            areas = np.array([[auroc([c in r["true"] for r in cnn[s][spec]],
+                                     [r["probabilities"][c] for r in cnn[s][spec]]) for c in classes] for s in SEEDS])
+            block["cnn"] = {
+                "seed_mean": summarize(average, classes),
+                "seed_mean_threshold_0.5": {k: interval(mean_of(fixed)[k]) for k in METRICS},
+                "seed_sd": {k: float(np.std([runs[s][k][0] for s in SEEDS], ddof=1)) for k in METRICS},
+                "per_seed": {s: {k: interval(runs[s][k]) for k in METRICS} for s in SEEDS},
+                "auroc": {"macro_mean": float(areas.mean()), "macro_seed_sd": float(areas.mean(1).std(ddof=1)),
+                          "per_class_mean": dict(zip(classes, areas.mean(0).tolist()))},
+                "medgemma_minus_cnn": {m: difference(mean_of(list(fits[m].values())), average, classes)
+                                       for m in MODELS}}
         out["sets"][spec] = block
     for m in MODELS:
         for spec, shuffled in load(f"pano_{m}_s42_shuffled").items():
@@ -166,6 +184,11 @@ def markdown(out):
                 lines.append(f"| {spec} | {b['baselines']['always_present'][metric]:.3f} | "
                              f"{b['baselines']['guess_at_training_prevalence'][metric]:.3f} | {name} | "
                              f"{cell(r['zero_shot'][metric])} | {cell(r['seed_mean'][metric])} | {r['seed_sd'][metric]:.3f} |")
+            if "cnn" in b:
+                r = b["cnn"]
+                lines.append(f"| {spec} | {b['baselines']['always_present'][metric]:.3f} | "
+                             f"{b['baselines']['guess_at_training_prevalence'][metric]:.3f} | {CNN} | n/a | "
+                             f"{cell(r['seed_mean'][metric])} | {r['seed_sd'][metric]:.3f} |")
         lines.append("")
     lines += ["## Paired difference, MedGemma 2 minus MedGemma 1.5 (fine-tuned)", "",
               "| Set | Runs | Balanced accuracy | Macro-F1 | Micro-F1 |", "|---|---|---|---|---|"]
@@ -173,6 +196,18 @@ def markdown(out):
         rows = [("mean of 3 seeds", b["mg2_minus_mg15"]["seed_mean"])]
         rows += [(f"seed {s}", v) for s, v in b["mg2_minus_mg15"]["per_seed"].items()]
         lines += [f"| {spec} | {n} | " + " | ".join(cell(v[k], True) for k in METRICS) + " |" for n, v in rows]
+    if all("cnn" in b for b in out["sets"].values()):
+        lines += ["", f"## Paired difference, fine-tuned MedGemma minus {CNN} (means of 3 seeds)", "",
+                  "CNN thresholds were chosen per class on PanoraDent validation images; MedGemma has no tunable threshold. "
+                  "The last two columns describe the CNN alone.", "",
+                  "| Set | Model | Balanced accuracy | Macro-F1 | Micro-F1 | CNN balanced accuracy at threshold 0.5 | CNN macro AUROC |",
+                  "|---|---|---|---|---|---|---|"]
+        for spec, b in out["sets"].items():
+            for m, name in MODELS.items():
+                d = b["cnn"]["medgemma_minus_cnn"][m]
+                lines.append(f"| {spec} | {name} | " + " | ".join(cell(d[k], True) for k in METRICS) +
+                             f" | {b['cnn']['seed_mean_threshold_0.5']['balanced_accuracy']['estimate']:.3f} | "
+                             f"{b['cnn']['auroc']['macro_mean']:.3f} |")
     lines += ["", "## Per finding, fine-tuned (mean of 3 seeds)", "",
               "| Set | Finding | Positives | Model | Balanced accuracy | F1 | Always-present F1 | Recall | Specificity |",
               "|---|---|---|---|---|---|---|---|---|"]
@@ -181,6 +216,12 @@ def markdown(out):
             for m, name in MODELS.items():
                 r = b["models"][m]["seed_mean"]["per_class"][c]
                 lines.append(f"| {spec} | {c} | {b['positives'][i]}/{b['images']} | {name} | "
+                             f"{cell(r['balanced_accuracy'])} | {cell(r['f1'])} | "
+                             f"{b['baselines']['always_present']['per_class_f1'][i]:.3f} | "
+                             f"{r['recall']['estimate']:.3f} | {r['specificity']['estimate']:.3f} |")
+            if "cnn" in b:
+                r = b["cnn"]["seed_mean"]["per_class"][c]
+                lines.append(f"| {spec} | {c} | {b['positives'][i]}/{b['images']} | {CNN} | "
                              f"{cell(r['balanced_accuracy'])} | {cell(r['f1'])} | "
                              f"{b['baselines']['always_present']['per_class_f1'][i]:.3f} | "
                              f"{r['recall']['estimate']:.3f} | {r['specificity']['estimate']:.3f} |")
@@ -199,6 +240,7 @@ def main():
     parser.add_argument("--results", type=Path, required=True)
     parser.add_argument("--train-summary", type=Path, required=True, help="panoradent.summary.json from prepare")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--cnn", action="store_true", help="Include cnn_resnet50_s<seed>.json")
     parser.add_argument("--draws", type=int, default=5000)
     args = parser.parse_args()
     summary = json.loads(args.train_summary.read_text())
@@ -209,7 +251,7 @@ def main():
         payload = json.loads((args.results / f"{name}.json").read_text())
         return {spec: r["predictions"] for spec, r in payload["results"].items()}
 
-    out = analyze(load, rates, args.draws)
+    out = analyze(load, rates, args.draws, with_cnn=args.cnn)
     args.out.with_suffix(".json").write_text(json.dumps(out, indent=1) + "\n")
     args.out.with_suffix(".md").write_text(markdown(out))
 
