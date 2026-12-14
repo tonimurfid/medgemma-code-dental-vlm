@@ -7,7 +7,7 @@ and the dataset summaries. `[TODO]` marks anything not yet done or checked.*
 
 ### Study design
 
-We fine-tuned two open medical vision-language models on one public set of dental panoramic radiographs and tested them, without further tuning, on that dataset's held-out test split and on two external public datasets. We asked whether fine-tuning improves image-level recognition of dental findings, whether any improvement carries over to external data, and whether the two model generations differ.
+We fine-tuned two open medical vision-language models on one public set of dental panoramic radiographs and tested them, without further tuning, on that dataset's held-out test split and on two external public datasets. We asked whether fine-tuning improves image-level recognition of dental findings, whether any improvement carries over to external data, and how the two model generations compare with each other and with a conventional image classifier.
 
 ### Datasets and labels
 
@@ -29,7 +29,7 @@ Each model was trained with three seeds (42, 43 and 44), which controlled adapte
 
 The unmodified models were tested zero-shot with the same instruction. Because F1 depends on prevalence, we added two rules that ignore the image: reporting every finding in every image, and guessing each finding at its PanoraDent training prevalence (expected value).
 
-[TODO, pending results: ResNet-50 with ImageNet weights, trained on the same images with the same sampling and 896 x 896 input, three seeds. Epoch and per-finding thresholds chosen on PanoraDent validation images only.]
+As a conventional comparator we trained a ResNet-50 with ImageNet weights to predict the seven findings with independent sigmoid outputs and a binary cross-entropy loss. It used the same training images, the same sampling scheme and three seeds (42, 43 and 44), with images resized to 896 x 896 pixels. Training ran for 20 epochs with AdamW (batch size 16, peak learning rate 1e-4, weight decay 0.05) and random flips, small affine changes and brightness and contrast changes. All layers were trained. The epoch with the highest mean validation area under the receiver operating characteristic curve (AUROC) was kept, and one threshold per finding was chosen to maximise balanced accuracy on the PanoraDent validation split. We also report results at a fixed threshold of 0.5, because thresholds chosen on one dataset may not suit another. This secondary analysis was added after we saw the external results of the first seed.
 
 ### Outcomes and statistical analysis
 
@@ -97,9 +97,24 @@ Averaged over seeds, MedGemma 1.5 had higher balanced accuracy on PanoraDent (di
 
 Swapping the radiographs reduced balanced accuracy from 0.654 to 0.491 for MedGemma 1.5 and from 0.632 to 0.504 for MedGemma 2 on PanoraDent, and from 0.645 to 0.516 and from 0.681 to 0.540 on MOPG-7. The paired reductions were 0.128 to 0.162, and every 95% CI excluded zero. Macro-F1 on MOPG-7 was still 0.517 and 0.535 with the wrong images, which again shows how strongly F1 reflects prevalence.
 
-### Conventional image classifier
+### A conventional classifier was better in-domain, but its thresholds did not transfer to DentalOPG
 
-[TODO: ResNet-50 results.]
+On the PanoraDent test split, ResNet-50 had higher balanced accuracy (0.734; 95% CI 0.700 to 0.765) than MedGemma 1.5 and MedGemma 2 (Table 4). On MOPG-7 it scored 0.687, slightly above MedGemma 1.5 and not clearly different from MedGemma 2. On DentalOPG it fell to 0.531, below both fine-tuned models.
+
+Most of this fall came from the decision thresholds. For root canal treated teeth on DentalOPG, ResNet-50 still ranked images well (AUROC 0.889), but at the PanoraDent thresholds it flagged almost every image (sensitivity 0.994, specificity 0.050). With a fixed threshold of 0.5, its balanced accuracy on DentalOPG was 0.638: below MedGemma 1.5 and slightly above MedGemma 2. Its macro AUROC was also lower on DentalOPG (0.695) than on MOPG-7 (0.783), so poorer ranking contributed as well.
+
+Caries was difficult for ResNet-50 too, with an AUROC of 0.611 on PanoraDent, 0.588 on MOPG-7 and 0.484 on DentalOPG.
+
+**Table 4. Balanced accuracy of ResNet-50, and paired difference of each fine-tuned MedGemma model minus ResNet-50 (95% CI, means of three seeds).**
+
+| Dataset | ResNet-50 threshold | ResNet-50 | MedGemma 1.5 minus ResNet-50 | MedGemma 2 minus ResNet-50 |
+|---|---|---|---|---|
+| PanoraDent test | Validation | 0.734 | -0.072 (-0.103 to -0.039) | -0.098 (-0.130 to -0.065) |
+| | Fixed 0.5 | 0.681 | -0.020 (-0.043 to +0.003) | -0.046 (-0.067 to -0.024) |
+| MOPG-7 | Validation | 0.687 | -0.021 (-0.031 to -0.011) | -0.003 (-0.014 to +0.008) |
+| | Fixed 0.5 | 0.698 | -0.033 (-0.043 to -0.023) | -0.015 (-0.025 to -0.004) |
+| DentalOPG | Validation | 0.531 | +0.144 (+0.133 to +0.156) | +0.091 (+0.078 to +0.104) |
+| | Fixed 0.5 | 0.638 | +0.037 (+0.025 to +0.049) | -0.017 (-0.030 to -0.003) |
 
 ## Limitations to carry into the Discussion
 
@@ -109,5 +124,7 @@ Swapping the radiographs reduced balanced accuracy from 0.654 to 0.491 for MedGe
 - Three seeds give only a rough estimate of variation from retraining.
 - Balanced accuracy was chosen as the main outcome after seeing results.
 - The vision encoder was not adapted, and only one prompt was tested.
+- ResNet-50 and MedGemma differ in more than architecture: ResNet-50 was trained end to end for 20 epochs with augmentation, MedGemma for three epochs with a frozen vision encoder.
+- MedGemma gives no probabilities here, so AUROC and threshold changes could be studied only for ResNet-50.
 - The shuffled-image control covered one seed and two datasets.
 - A planned fourth dataset (DENTEX) could not be processed and was not evaluated.

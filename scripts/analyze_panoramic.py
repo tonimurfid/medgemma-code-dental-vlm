@@ -142,7 +142,9 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
                 "auroc": {"macro_mean": float(areas.mean()), "macro_seed_sd": float(areas.mean(1).std(ddof=1)),
                           "per_class_mean": dict(zip(classes, areas.mean(0).tolist()))},
                 "medgemma_minus_cnn": {m: difference(mean_of(list(fits[m].values())), average, classes)
-                                       for m in MODELS}}
+                                       for m in MODELS},
+                "medgemma_minus_cnn_threshold_0.5": {
+                    m: difference(mean_of(list(fits[m].values())), mean_of(fixed), classes) for m in MODELS}}
         out["sets"][spec] = block
     for m in MODELS:
         for spec, shuffled in load(f"pano_{m}_s42_shuffled").items():
@@ -199,13 +201,16 @@ def markdown(out):
     if all("cnn" in b for b in out["sets"].values()):
         lines += ["", f"## Paired difference, fine-tuned MedGemma minus {CNN} (means of 3 seeds)", "",
                   "CNN thresholds were chosen per class on PanoraDent validation images; MedGemma has no tunable threshold. "
-                  "The last two columns describe the CNN alone.", "",
-                  "| Set | Model | Balanced accuracy | Macro-F1 | Micro-F1 | CNN balanced accuracy at threshold 0.5 | CNN macro AUROC |",
+                  "The second balanced accuracy column uses a CNN threshold of 0.5 for every finding. The last two columns "
+                  "describe the CNN alone.", "",
+                  "| Set | Model | Balanced accuracy | Balanced accuracy, CNN at 0.5 | Macro-F1 | CNN balanced accuracy at 0.5 | CNN macro AUROC |",
                   "|---|---|---|---|---|---|---|"]
         for spec, b in out["sets"].items():
             for m, name in MODELS.items():
                 d = b["cnn"]["medgemma_minus_cnn"][m]
-                lines.append(f"| {spec} | {name} | " + " | ".join(cell(d[k], True) for k in METRICS) +
+                half = b["cnn"]["medgemma_minus_cnn_threshold_0.5"][m]
+                lines.append(f"| {spec} | {name} | {cell(d['balanced_accuracy'], True)} | "
+                             f"{cell(half['balanced_accuracy'], True)} | {cell(d['macro_f1'], True)}"
                              f" | {b['cnn']['seed_mean_threshold_0.5']['balanced_accuracy']['estimate']:.3f} | "
                              f"{b['cnn']['auroc']['macro_mean']:.3f} |")
     lines += ["", "## Per finding, fine-tuned (mean of 3 seeds)", "",
