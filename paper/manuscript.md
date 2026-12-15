@@ -7,13 +7,13 @@ bibliography: references.bib
 
 ## Abstract
 
-**Background.** Open medical vision-language models can be fine-tuned on small datasets, but it is unclear whether they read dental panoramic radiographs better than a conventional image classifier, or whether their performance carries over to other datasets.
+**Purpose.** To test whether fine-tuned medical vision-language models recognise findings on dental panoramic radiographs better than a conventional classifier, and whether performance carries over to other datasets.
 
-**Methods.** We fine-tuned MedGemma 1.5 4B and MedGemma 2 E4B with QLoRA on 915 radiographs from the public PanoraDent dataset to report seven findings per image. We compared them with the unmodified models, with rules that ignore the image and with a ResNet-50 trained on the same images. Each trained model was run with three seeds. We tested on the PanoraDent test split (n = 189) and, for the three findings with matching labels, on two external datasets: MOPG-7 (n = 1,941) and DentalOPG (n = 1,525). All three datasets are from Bangladesh. The main outcome, chosen after seeing initial results, was balanced accuracy averaged over findings, where 0.5 is chance.
+**Materials and Methods.** MedGemma 1.5 4B and MedGemma 2 E4B were fine-tuned on 915 radiographs from the public PanoraDent dataset to report seven findings per image. They were compared with the unmodified models, with rules that ignore the image, and with a ResNet-50 trained on the same images. Each trained model was run with three seeds. Testing used the PanoraDent test split (189 radiographs) and, for three findings with matching labels, two external datasets (1,941 and 1,525 radiographs). All datasets came from Bangladesh. The main outcome, chosen after initial results were seen, was balanced accuracy averaged over findings (0.5 is chance).
 
-**Results.** Neither MedGemma model exceeded chance without fine-tuning. After fine-tuning, balanced accuracy on PanoraDent was 0.661 (95% CI 0.641 to 0.682) for MedGemma 1.5 and 0.636 (0.618 to 0.653) for MedGemma 2, against 0.734 (0.700 to 0.765) for ResNet-50. Over the three shared findings, every model was less accurate on both external datasets than in-domain, by 0.032 to 0.228. ResNet-50 lost most on DentalOPG, largely because its decision thresholds did not transfer: balanced accuracy there was 0.531 with validation thresholds and 0.638 with a threshold of 0.5, against 0.675 for MedGemma 1.5. Caries stayed close to chance on external data for every model. A rule reporting every finding in every image reached a macro-F1 of 0.442 to 0.595.
+**Results.** Without fine-tuning, neither MedGemma model exceeded chance. After fine-tuning, balanced accuracy on PanoraDent was 0.661 for MedGemma 1.5 and 0.636 for MedGemma 2, against 0.734 for ResNet-50. Over the three shared findings, every model was less accurate on both external datasets, by 0.032 to 0.228. ResNet-50 lost most on one dataset, largely because its decision thresholds did not transfer. External results for caries were close to chance for every model. Reporting every finding in every image gave a macro-F1 of up to 0.595.
 
-**Conclusions.** Fine-tuning made MedGemma useful for some findings, but it did not replace a conventional classifier, and the ranking of models changed between datasets. Results from one dataset should not be taken as evidence of performance on another.
+**Conclusion.** Fine-tuned MedGemma recognised some findings but did not replace a conventional classifier, and the ranking of models changed between datasets. Results from one dataset should not be taken as evidence of performance on another.
 
 ## Introduction
 
@@ -33,11 +33,13 @@ We therefore fine-tuned two generations of MedGemma on one public panoramic data
 
 We fine-tuned two open medical vision-language models on one public set of dental panoramic radiographs and tested them, without further tuning, on that dataset's held-out test split and on two external public datasets. We asked whether fine-tuning improves image-level recognition of dental findings, whether any improvement carries over to external data, and how the two model generations compare with each other and with a conventional image classifier.
 
+![**Figure 1.** Study design. Three models were trained on PanoraDent, each with three random seeds, and tested without further tuning on one in-domain and two external test sets. The unmodified MedGemma models were tested in the same way. AUROC, area under the receiver operating characteristic curve.](figures/fig1_study_flow.png)
+
 ### Datasets and labels
 
 All three datasets come from Bangladesh. We used PanoraDent v1 (1,295 radiographs from two hospitals in Sylhet; CC BY 4.0) [@panoradent2026] for training, model selection and in-domain testing, with its fixed split of 915 training, 191 validation and 189 test images. External testing used all labelled images of a multi-clinic dataset (1,941 radiographs from four centres in Tangail, Dhaka and Gaibandha; CC0) [@mopg2026], which we call MOPG-7 after the name of its archive file, and of the detection subset of DentalOPG-1550 v3 (1,525 radiographs; CC BY 4.0) [@dentalopg2026]. The DentalOPG record names a Bangladeshi university and annotation reviewer but not the clinics where the images were taken. [TODO: confirm with its authors.]
 
-The datasets provide bounding boxes. We reduced these to image-level labels: an image was positive for a finding if it had at least one box of a corresponding source class. The label set had seven findings: caries, missing tooth, root canal treated tooth, impacted tooth, periapical lesion, retained root and tooth fracture. Source classes were matched by name and each match was graded as exact or approximate before evaluation. Each dataset was scored only on findings it annotates. The analyses reported here use exact matches: all seven findings for PanoraDent, and caries, missing tooth and root canal treated tooth for both external datasets.
+The datasets provide bounding boxes. We reduced these to image-level labels: an image was positive for a finding if it had at least one box of a corresponding source class. The label set had seven findings: caries, missing tooth, root canal treated tooth, impacted tooth (third molars only in PanoraDent), periapical lesion, retained root and tooth fracture. Source classes were matched by name and each match was graded as exact or approximate before evaluation. Each dataset was scored only on findings it annotates. The analyses reported here use exact matches: all seven findings for PanoraDent, and caries, missing tooth and root canal treated tooth for both external datasets.
 
 We screened the external images for duplicates of PanoraDent images with a 64-bit difference hash (Hamming distance of 4 or less) and checked candidates by thumbnail correlation (threshold 0.90). There were 11 candidates in MOPG-7 and 534 in DentalOPG; none was confirmed (highest correlations 0.71 and 0.69). We did not compare the two external datasets with each other. Copies shared between training and test images are a known problem in public dental datasets [@jasim2026dentunity].
 
@@ -71,7 +73,7 @@ To test whether predictions depended on the image, we gave each case the radiogr
 
 ### Fine-tuning improved recognition on all three datasets
 
-Without fine-tuning, neither model performed above chance (balanced accuracy 0.496 to 0.505; Table 1). The two failed differently. MedGemma 1.5 always followed the answer format but barely responded to the image: it gave a single answer for all 189 PanoraDent test images and only two distinct answers on each external dataset. MedGemma 2 answered in free text, so more than 98% of its answers were invalid under strict parsing. Reading that text with the keyword parser did not help (balanced accuracy 0.502, 0.484 and 0.485).
+Without fine-tuning, neither model performed above chance (balanced accuracy 0.496 to 0.505; Table 1, Figure 2). The two failed differently. MedGemma 1.5 always followed the answer format but barely responded to the image: it gave a single answer for all 189 PanoraDent test images and only two distinct answers on each external dataset. MedGemma 2 answered in free text, so more than 98% of its answers were invalid under strict parsing. Reading that text with the keyword parser did not help (balanced accuracy 0.502, 0.484 and 0.485).
 
 After fine-tuning, balanced accuracy was 0.661 for MedGemma 1.5 and 0.636 for MedGemma 2 on the PanoraDent test split. On external data it was 0.665 (MOPG-7) and 0.675 (DentalOPG) for MedGemma 1.5, and 0.683 and 0.621 for MedGemma 2. The external averages cover three findings rather than seven, so they cannot be compared directly with the in-domain averages; Table 5 gives a like-for-like comparison.
 
@@ -85,6 +87,8 @@ After fine-tuning, balanced accuracy was 0.661 for MedGemma 1.5 and 0.636 for Me
 | | MedGemma 2 | 0.502 (0.500 to 0.504) | 0.683 (0.674 to 0.693) | 0.015 |
 | DentalOPG (n = 1,525) | MedGemma 1.5 | 0.496 (0.487 to 0.503) | 0.675 (0.664 to 0.687) | 0.009 |
 | | MedGemma 2 | 0.505 (0.501 to 0.509) | 0.621 (0.608 to 0.634) | 0.011 |
+
+![**Figure 2.** Balanced accuracy of all models. Large markers show the estimate, averaged over three seeds for trained models, and bars the 95% bootstrap confidence interval, which the marker hides where it is narrow. Small vertical lines show each training seed. Panel A covers all seven findings; panels B to D cover caries, missing tooth and root canal treated tooth, so they can be compared. Open markers are models without fine-tuning.](figures/fig2_balanced_accuracy.png)
 
 ### F1 overstated performance
 
@@ -121,7 +125,9 @@ Averaged over seeds, MedGemma 1.5 had higher balanced accuracy on PanoraDent (di
 
 ### Predictions depended on the image
 
-Swapping the radiographs reduced balanced accuracy from 0.654 to 0.491 for MedGemma 1.5 and from 0.632 to 0.504 for MedGemma 2 on PanoraDent, and from 0.645 to 0.516 and from 0.681 to 0.540 on MOPG-7. The paired reductions were 0.128 to 0.162, and every 95% CI excluded zero. Macro-F1 on MOPG-7 was still 0.517 and 0.535 with the wrong images, which again shows how strongly F1 reflects prevalence.
+Swapping the radiographs (Figure 3) reduced balanced accuracy from 0.654 to 0.491 for MedGemma 1.5 and from 0.632 to 0.504 for MedGemma 2 on PanoraDent, and from 0.645 to 0.516 and from 0.681 to 0.540 on MOPG-7. The paired reductions were 0.128 to 0.162, and every 95% CI excluded zero. Macro-F1 on MOPG-7 was still 0.517 and 0.535 with the wrong images, which again shows how strongly F1 reflects prevalence.
+
+![**Figure 3.** Shuffled-image control for the fine-tuned models (seed 42). Filled markers show results with the matching radiograph and open markers with the radiograph of another case; bars are 95% bootstrap confidence intervals. Balanced accuracy fell towards chance when the images were swapped. PanoraDent test, n = 189; MOPG-7 test split, n = 198.](figures/fig3_shuffled_control.png)
 
 ### A conventional classifier was better in-domain, but its thresholds did not transfer to DentalOPG
 
@@ -201,6 +207,17 @@ Reporting every finding in every image gave a macro-F1 of up to 0.595. A fine-tu
 ### Conclusion
 
 Fine-tuned MedGemma recognised some dental findings on panoramic radiographs, but it did not replace a conventional classifier trained on the same images. Every model lost accuracy on external data, and the best model depended on the dataset. Studies of this kind should include a conventional baseline, an image-independent rule and more than one external dataset, ideally from different countries.
+
+## Declarations
+
+*To be completed by the authors before submission.*
+
+- **Authors and contributions.** [TODO]
+- **Funding and competing interests.** [TODO]
+- **Ethics.** This study used only public, de-identified datasets and involved no contact with patients. [TODO: confirm with the authors' institution whether an ethics exemption letter is needed.]
+- **Data availability.** The three datasets are public [@panoradent2026; @mopg2026; @dentalopg2026]. Aggregate results are in the code repository.
+- **Code availability.** [TODO: repository link; use an anonymised copy for a journal with double-blind review.]
+- **Use of AI tools.** Claude (Anthropic), an AI assistant, was used to write analysis code, run experiments, search the literature, prepare figures and draft the manuscript. [TODO: the authors must check all content and then state here that they have done so and take responsibility for it.]
 
 ## References
 

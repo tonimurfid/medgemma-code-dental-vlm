@@ -105,7 +105,7 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
     zero = {m: load(f"{m}_zero_shot") for m in MODELS}
     shared = [c for c in L.scored_classes("panoradent")
               if all(c in L.scored_classes(spec.split(":")[0]) for spec in SETS)]
-    rows = {}
+    rows, shared_seeds, shared_zero = {}, {}, {}
     for spec in SETS:
         dataset = spec.split(":")[0]
         classes = L.scored_classes(dataset)
@@ -128,15 +128,21 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
         fits = {m: {s: run(tuned[m][s][spec]) for s in SEEDS} for m in MODELS}
         zeros = {m: run(zero[m][spec]) for m in MODELS}
 
-        def keep_shared(name, m):
-            columns = [classes.index(c) for c in shared]
-            rows.setdefault(name, {})[spec] = m["class_balanced_accuracy"][:, columns].mean(1)
+        columns = [classes.index(c) for c in shared]
+
+        def over_shared(m):
+            return m["class_balanced_accuracy"][:, columns].mean(1)
+
+        def keep_shared(name, average, seed_runs):
+            rows.setdefault(name, {})[spec] = over_shared(average)
+            shared_seeds.setdefault(name, {})[spec] = {s: float(over_shared(m)[0]) for s, m in seed_runs.items()}
 
         block = {"images": len(order), "classes": classes, "positives": y.sum(0).tolist(),
                  "baselines": trivial(y, [train_rates[c] for c in classes]), "models": {}}
         for m in MODELS:
             average = mean_of(list(fits[m].values()))
-            keep_shared(MODELS[m], average)
+            keep_shared(MODELS[m], average, fits[m])
+            shared_zero.setdefault(MODELS[m], {})[spec] = interval(over_shared(zeros[m]))
             block["models"][m] = {
                 "seed_mean": summarize(average, classes),
                 "seed_sd": {k: float(np.std([fits[m][s][k][0] for s in SEEDS], ddof=1)) for k in METRICS},
@@ -151,13 +157,14 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
             runs = {s: run(cnn[s][spec]) for s in SEEDS}
             average = mean_of(list(runs.values()))
             fixed = [run([dict(r, prediction=r["prediction_at_0.5"]) for r in cnn[s][spec]]) for s in SEEDS]
-            keep_shared(CNN, average)
-            keep_shared(f"{CNN}, threshold 0.5", mean_of(fixed))
+            keep_shared(CNN, average, runs)
+            keep_shared(f"{CNN}, threshold 0.5", mean_of(fixed), dict(zip(SEEDS, fixed)))
             areas = np.array([[auroc([c in r["true"] for r in cnn[s][spec]],
                                      [r["probabilities"][c] for r in cnn[s][spec]]) for c in classes] for s in SEEDS])
             block["cnn"] = {
                 "seed_mean": summarize(average, classes),
                 "seed_mean_threshold_0.5": {k: interval(mean_of(fixed)[k]) for k in METRICS},
+                "per_seed_threshold_0.5": {s: {k: interval(m[k]) for k in METRICS} for s, m in zip(SEEDS, fixed)},
                 "seed_sd": {k: float(np.std([runs[s][k][0] for s in SEEDS], ddof=1)) for k in METRICS},
                 "per_seed": {s: {k: interval(runs[s][k]) for k in METRICS} for s in SEEDS},
                 "auroc": {"macro_mean": float(areas.mean()), "macro_seed_sd": float(areas.mean(1).std(ddof=1)),
@@ -168,6 +175,7 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
                     m: difference(mean_of(list(fits[m].values())), mean_of(fixed), classes) for m in MODELS}}
         out["sets"][spec] = block
     out["shared_findings"] = {"classes": shared, "models": {k: transfer(v, seed) for k, v in rows.items()}}
+    out["shared_findings"] |= {"per_seed_balanced_accuracy": shared_seeds, "zero_shot_balanced_accuracy": shared_zero}
     out["shared_findings"]["in_domain_medgemma_minus_cnn"] = {
         f"{m} minus {c}": interval(rows[m][SETS[0]] - rows[c][SETS[0]])
         for m in MODELS.values() for c in rows if c.startswith(CNN)}
@@ -184,7 +192,9 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
             y2, p_matched = arrays([matched[r["image_id"]] for r in shuffled], classes)
             assert np.array_equal(y, y2)
             a, b = measure(y, p_matched, w), measure(y, p_shuffled, w)
-            out["shuffled_control"].setdefault(spec, {"images": len(shuffled), "train_seed": 42})[m] = {
+            out["shuffled_control"].setdefault(spec, {
+                "images": len(shuffled), "train_seed": 42,
+                "always_present_macro_f1": trivial(y, [1.0] * len(classes))["always_present"]["macro_f1"]})[m] = {
                 "matched": {k: interval(a[k]) for k in METRICS}, "shuffled": {k: interval(b[k]) for k in METRICS},
                 "matched_minus_shuffled": difference(a, b, classes)}
     return out
