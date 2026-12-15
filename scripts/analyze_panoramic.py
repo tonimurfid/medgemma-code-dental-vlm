@@ -75,6 +75,16 @@ def difference(a, b, classes):
     return out
 
 
+def transfer(rows, seed):
+    """External minus in-domain balanced accuracy over the same findings. The two image samples are
+    independent, so the in-domain draws are permuted before subtracting."""
+    home, *external = SETS
+    order = np.random.default_rng(seed + 1).permutation(np.arange(1, len(rows[home])))
+    base = np.concatenate([rows[home][:1], rows[home][order]])
+    return {"balanced_accuracy": {spec: interval(v) for spec, v in rows.items()},
+            "external_minus_in_domain": {spec: interval(rows[spec] - base) for spec in external}}
+
+
 def trivial(y, rates):
     """Always 'present', and guessing each class at its PanoraDent training rate (expected values)."""
     prevalence, q = y.mean(0), np.array(rates)
@@ -93,6 +103,9 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
                       "classes": "exact mappings only", "train_seeds": list(SEEDS)}, "sets": {}, "shuffled_control": {}}
     tuned = {m: {s: load(f"pano_{m}_s{s}") for s in SEEDS} for m in MODELS}
     zero = {m: load(f"{m}_zero_shot") for m in MODELS}
+    shared = [c for c in L.scored_classes("panoradent")
+              if all(c in L.scored_classes(spec.split(":")[0]) for spec in SETS)]
+    rows = {}
     for spec in SETS:
         dataset = spec.split(":")[0]
         classes = L.scored_classes(dataset)
@@ -114,10 +127,16 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
 
         fits = {m: {s: run(tuned[m][s][spec]) for s in SEEDS} for m in MODELS}
         zeros = {m: run(zero[m][spec]) for m in MODELS}
+
+        def keep_shared(name, m):
+            columns = [classes.index(c) for c in shared]
+            rows.setdefault(name, {})[spec] = m["class_balanced_accuracy"][:, columns].mean(1)
+
         block = {"images": len(order), "classes": classes, "positives": y.sum(0).tolist(),
                  "baselines": trivial(y, [train_rates[c] for c in classes]), "models": {}}
         for m in MODELS:
             average = mean_of(list(fits[m].values()))
+            keep_shared(MODELS[m], average)
             block["models"][m] = {
                 "seed_mean": summarize(average, classes),
                 "seed_sd": {k: float(np.std([fits[m][s][k][0] for s in SEEDS], ddof=1)) for k in METRICS},
@@ -132,6 +151,8 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
             runs = {s: run(cnn[s][spec]) for s in SEEDS}
             average = mean_of(list(runs.values()))
             fixed = [run([dict(r, prediction=r["prediction_at_0.5"]) for r in cnn[s][spec]]) for s in SEEDS]
+            keep_shared(CNN, average)
+            keep_shared(f"{CNN}, threshold 0.5", mean_of(fixed))
             areas = np.array([[auroc([c in r["true"] for r in cnn[s][spec]],
                                      [r["probabilities"][c] for r in cnn[s][spec]]) for c in classes] for s in SEEDS])
             block["cnn"] = {
@@ -146,6 +167,10 @@ def analyze(load, train_rates, draws=5000, seed=42, with_cnn=False):
                 "medgemma_minus_cnn_threshold_0.5": {
                     m: difference(mean_of(list(fits[m].values())), mean_of(fixed), classes) for m in MODELS}}
         out["sets"][spec] = block
+    out["shared_findings"] = {"classes": shared, "models": {k: transfer(v, seed) for k, v in rows.items()}}
+    out["shared_findings"]["in_domain_medgemma_minus_cnn"] = {
+        f"{m} minus {c}": interval(rows[m][SETS[0]] - rows[c][SETS[0]])
+        for m in MODELS.values() for c in rows if c.startswith(CNN)}
     for m in MODELS:
         for spec, shuffled in load(f"pano_{m}_s42_shuffled").items():
             dataset, _, split = spec.partition(":")
@@ -213,6 +238,19 @@ def markdown(out):
                              f"{cell(half['balanced_accuracy'], True)} | {cell(d['macro_f1'], True)}"
                              f" | {b['cnn']['seed_mean_threshold_0.5']['balanced_accuracy']['estimate']:.3f} | "
                              f"{b['cnn']['auroc']['macro_mean']:.3f} |")
+    shared = out["shared_findings"]
+    home, *external = SETS
+    lines += ["", "## Same findings on every set: balanced accuracy and change from in-domain to external", "",
+              f"Averaged over {', '.join(shared['classes'])} only, so the sets can be compared. Means of 3 seeds.", "",
+              "| Model | " + " | ".join([home, *external, *(f"{s} minus {home}" for s in external)]) + " |",
+              "|" + "---|" * (2 + 2 * len(external))]
+    for name, r in shared["models"].items():
+        lines.append(f"| {name} | " + " | ".join(
+            [cell(r["balanced_accuracy"][s]) for s in SETS]
+            + [cell(r["external_minus_in_domain"][s], True) for s in external]) + " |")
+    if shared["in_domain_medgemma_minus_cnn"]:
+        lines += ["", f"Paired differences on {home}, same findings:", ""]
+        lines += [f"- {k}: {cell(v, True)}" for k, v in shared["in_domain_medgemma_minus_cnn"].items()]
     lines += ["", "## Per finding, fine-tuned (mean of 3 seeds)", "",
               "| Set | Finding | Positives | Model | Balanced accuracy | F1 | Always-present F1 | Recall | Specificity |",
               "|---|---|---|---|---|---|---|---|---|"]

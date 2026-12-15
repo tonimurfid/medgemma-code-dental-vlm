@@ -35,6 +35,16 @@ class AnalyzeTest(unittest.TestCase):
         m = analyze.measure(self.y, self.p, analyze.resample_counts(60, 50, 1))
         self.assertEqual(analyze.difference(m, m, ["a", "b", "c"])["macro_f1"]["ci95"], [0.0, 0.0])
 
+    def test_transfer_subtracts_the_in_domain_estimate(self):
+        rng = np.random.default_rng(2)
+        rows = {s: rng.normal(mean, 0.01, 400) for s, mean in zip(analyze.SETS, (0.7, 0.6, 0.7))}
+        change = analyze.transfer(rows, 1)["external_minus_in_domain"]
+        home, first, second = analyze.SETS
+        self.assertAlmostEqual(change[first]["estimate"], rows[first][0] - rows[home][0])
+        self.assertLess(change[first]["ci95"][1], 0)
+        self.assertLess(change[second]["ci95"][0], 0)
+        self.assertGreater(change[second]["ci95"][1], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

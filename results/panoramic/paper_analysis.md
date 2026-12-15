@@ -75,6 +75,24 @@ CNN thresholds were chosen per class on PanoraDent validation images; MedGemma h
 | dentalopg:all | MedGemma 1.5 4B | +0.144 (+0.133 to +0.156) | +0.037 (+0.025 to +0.049) | +0.218 (+0.204 to +0.232) | 0.638 | 0.695 |
 | dentalopg:all | MedGemma 2 E4B | +0.091 (+0.078 to +0.104) | -0.017 (-0.030 to -0.003) | +0.184 (+0.166 to +0.203) | 0.638 | 0.695 |
 
+## Same findings on every set: balanced accuracy and change from in-domain to external
+
+Averaged over caries, missing_tooth, root_canal_treated only, so the sets can be compared. Means of 3 seeds.
+
+| Model | panoradent:test | mopg7:all | dentalopg:all | mopg7:all minus panoradent:test | dentalopg:all minus panoradent:test |
+|---|---|---|---|---|---|
+| MedGemma 1.5 4B | 0.742 (0.710 to 0.773) | 0.665 (0.656 to 0.675) | 0.675 (0.664 to 0.687) | -0.076 (-0.109 to -0.043) | -0.066 (-0.100 to -0.032) |
+| MedGemma 2 E4B | 0.716 (0.686 to 0.745) | 0.683 (0.674 to 0.693) | 0.621 (0.608 to 0.634) | -0.032 (-0.063 to -0.001) | -0.094 (-0.126 to -0.062) |
+| ResNet-50 | 0.759 (0.730 to 0.786) | 0.687 (0.679 to 0.695) | 0.531 (0.525 to 0.536) | -0.072 (-0.101 to -0.043) | -0.228 (-0.256 to -0.200) |
+| ResNet-50, threshold 0.5 | 0.734 (0.706 to 0.761) | 0.698 (0.690 to 0.706) | 0.638 (0.628 to 0.648) | -0.036 (-0.064 to -0.006) | -0.096 (-0.125 to -0.067) |
+
+Paired differences on panoradent:test, same findings:
+
+- MedGemma 1.5 4B minus ResNet-50: -0.017 (-0.052 to +0.017)
+- MedGemma 1.5 4B minus ResNet-50, threshold 0.5: +0.008 (-0.027 to +0.042)
+- MedGemma 2 E4B minus ResNet-50: -0.043 (-0.076 to -0.011)
+- MedGemma 2 E4B minus ResNet-50, threshold 0.5: -0.018 (-0.051 to +0.015)
+
 ## Per finding, fine-tuned (mean of 3 seeds)
 
 | Set | Finding | Positives | Model | Balanced accuracy | F1 | Always-present F1 | Recall | Specificity |
