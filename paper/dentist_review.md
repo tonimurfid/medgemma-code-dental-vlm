@@ -68,13 +68,23 @@ Angka terendah 0,52 pada perawatan saluran akar berasal dari ResNet-50 yang mena
 
 **10.** Adakah kalimat di bagian Pembahasan yang menurut Anda berlebihan atau keliru secara klinis?
 
-## D. Peran Anda di paper
+## D. Anda sebagai penulis
 
-Mohon pilih salah satu:
+Anda direncanakan menjadi penulis kedua. Menurut pedoman ICMJE, setiap penulis harus memenuhi **keempat** syarat ini:
 
-- **Penulis.** Menurut pedoman ICMJE, penulis perlu berkontribusi nyata pada penelitian, ikut menulis atau merevisi isi pentingnya, menyetujui versi akhir, dan bertanggung jawab atas isinya.
-- **Ucapan terima kasih.** Nama Anda disebut di bagian Acknowledgements sebagai peninjau klinis, dengan izin Anda.
+1. Berkontribusi nyata, misalnya memeriksa definisi klinis dan menafsirkan hasil.
+2. Ikut menulis naskah atau merevisi isi pentingnya.
+3. Menyetujui versi akhir sebelum dikirim.
+4. Bersedia bertanggung jawab atas isi penelitian.
 
-Nama, gelar, spesialisasi, institusi, dan ORCID:
+Menjawab pertanyaan di atas saja belum memenuhi semua syarat. Mohon baca juga naskah lengkapnya dan beri revisi. Naskah dan kodenya disusun dengan bantuan AI, jadi pemeriksaan Anda sangat penting.
 
-Lama pengalaman membaca radiograf panoramik:
+Mohon isi:
+
+- Nama lengkap dan gelar:
+- Spesialisasi dan lama pengalaman membaca radiograf panoramik:
+- Institusi, kota, negara:
+- Email dan ORCID (kalau ada):
+- Sumber dana atau konflik kepentingan (tulis "tidak ada" kalau memang tidak ada):
+- Bersedia menjadi penulis sesuai keempat syarat di atas (ya/tidak):
+- Bersedia naskah diunggah sebagai preprint sebelum dikirim ke jurnal (ya/tidak):

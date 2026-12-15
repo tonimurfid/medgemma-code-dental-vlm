@@ -25,6 +25,18 @@ CROSSREF = {
     "deng2009imagenet": "10.1109/CVPR.2009.5206848",
     "elfadaly2026multimodal": "10.1007/s10266-026-01569-z",
 }
+# Index Medicus abbreviations, as the journal asks.
+ABBREVIATIONS = {
+    "sellergren2026medgemma": "Nat Med",
+    "krois2021generalizability": "Sci Rep",
+    "muresanu2024automating": "Diagnostics (Basel)",
+    "yu2022external": "Radiol Artif Intell",
+    "schwendicke2015caries": "J Dent",
+    "akarslan2008comparison": "Dentomaxillofac Radiol",
+    "kamburoglu2012proximal": "Dentomaxillofac Radiol",
+    "maierhein2024metrics": "Nat Methods",
+    "elfadaly2026multimodal": "Odontology",
+}
 DATACITE = {
     "panoradent2026": "10.17632/2w8ppb94s4.1",
     "mopg2026": "10.17632/24wytrvtcz.1",
@@ -87,6 +99,7 @@ def crossref(key, doi):
     return entry("article" if article else "inproceedings", key, [
         ("title", "{" + clean(m["title"][0]) + "}"), ("author", clean(authors)),
         ("journal" if article else "booktitle", clean(m["container-title"][0])),
+        ("shortjournal", ABBREVIATIONS[key] if article else ""),
         ("year", m["issued"]["date-parts"][0][0]), ("volume", m.get("volume")), ("number", m.get("issue")),
         ("pages", (m.get("page") or m.get("article-number") or "").replace("-", "--")), ("doi", m["DOI"]),
     ])
@@ -96,7 +109,9 @@ def datacite(key, doi):
     a = json.loads(get(f"https://api.datacite.org/dois/{doi}"))["data"]["attributes"]
     return entry("misc", key, [
         ("title", "{" + clean(a["titles"][0]["title"]) + "}"),
-        ("author", clean(" and ".join(c["name"] for c in a["creators"]))),
+        # Some depositors typed surnames in capitals.
+        ("author", clean(" and ".join(re.sub(r"\b[A-Z]{4,}\b", lambda m: m.group().title(), c["name"])
+                                      for c in a["creators"]))),
         ("year", a["publicationYear"]), ("howpublished", "Mendeley Data"), ("version", doi.rsplit(".", 1)[1]),
         ("doi", doi), ("note", "Dataset"),
     ])

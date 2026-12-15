@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" default-locale="en-US">
+  <info><title>Journal of Imaging Informatics in Medicine (from its instructions, December 2026)</title><id>local-jiim</id><updated>2026-12-15T00:00:00+00:00</updated></info>
+  <macro name="author"><names variable="author"><name name-as-sort-order="all" sort-separator=" " initialize-with="" delimiter=", " delimiter-precedes-last="always"/></names></macro>
+  <citation collapse="citation-number"><sort><key variable="citation-number"/></sort><layout prefix="[" suffix="]" delimiter=", "><text variable="citation-number"/></layout></citation>
+  <bibliography second-field-align="flush"><layout suffix="">
+    <text variable="citation-number" suffix="."/>
+    <group delimiter=": "><text macro="author"/><text variable="title"/></group>
+    <choose>
+      <if type="article-journal">
+        <group prefix=". " delimiter=", "><group delimiter=" "><text variable="container-title" form="short"/>
+          <choose><if variable="volume"><group delimiter=":"><text variable="volume"/><text variable="page"/></group></if><else><text variable="DOI" prefix="DOI: "/></else></choose></group>
+          <date variable="issued"><date-part name="year"/></date></group>
+      </if>
+      <else-if type="paper-conference"><group prefix=". " delimiter=", "><text variable="container-title"/><text variable="page"/><date variable="issued"><date-part name="year"/></date></group></else-if>
+      <else><group prefix=". " delimiter=". "><choose><if variable="DOI"><text variable="publisher"/></if></choose>
+        <choose><if variable="DOI"><text variable="DOI" prefix="Available at https://doi.org/"/></if><else><text variable="URL" prefix="Available at "/></else></choose>
+        <choose><if variable="DOI" match="none"><text value="Accessed 15 December 2026"/></if></choose>
+        <date variable="issued"><date-part name="year"/></date></group></else>
+    </choose>
+  </layout></bibliography>
+</style>

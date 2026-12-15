@@ -20,13 +20,13 @@ INK, MUTED, GRID = "#191919", "#666666", "#dddddd"
 COLOR = {"mg15": "#257de0", "mg2": "#f47230", "cnn": "#00b894"}
 MARK = {"mg15": "o", "mg2": "s", "cnn": "D"}
 HOME, MOPG, DOPG = "panoradent:test", "mopg7:all", "dentalopg:all"
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8, "text.color": INK, "axes.labelcolor": INK,
-                     "xtick.color": MUTED, "ytick.color": INK, "axes.edgecolor": GRID, "pdf.fonttype": 42})
+plt.rcParams.update({"font.family": ["Liberation Sans", "Arial", "DejaVu Sans"], "font.size": 8, "text.color": INK, "axes.labelcolor": INK,
+                     "xtick.color": MUTED, "ytick.color": INK, "axes.edgecolor": GRID, "pdf.fonttype": 42, "ps.fonttype": 42})
 
 
 def save(fig, name):
     OUT.mkdir(parents=True, exist_ok=True)
-    for suffix, options in (("png", {"dpi": 300}), ("pdf", {"metadata": {"CreationDate": None}})):
+    for suffix, options in (("png", {"dpi": 600}), ("eps", {}), ("pdf", {"metadata": {"CreationDate": None}})):
         fig.savefig(OUT / f"{name}.{suffix}", facecolor="white", **options)
     plt.close(fig)
 
@@ -97,8 +97,8 @@ def balanced_accuracy():
                 shared["per_seed_balanced_accuracy"][name][spec].values())
         return get
 
-    panels = [("A  PanoraDent test\nseven findings", seven), ("B  PanoraDent test\nthree shared findings", three(HOME)),
-              ("C  MOPG-7\nthree shared findings", three(MOPG)), ("D  DentalOPG\nthree shared findings", three(DOPG))]
+    panels = [("a  PanoraDent test\nseven findings", seven), ("b  PanoraDent test\nthree shared findings", three(HOME)),
+              ("c  MOPG-7\nthree shared findings", three(MOPG)), ("d  DentalOPG\nthree shared findings", three(DOPG))]
     fig, axes = plt.subplots(1, 4, figsize=(7.1, 3.6), sharex=True, sharey=True)
     for ax, (title, get) in zip(axes, panels):
         style(ax)
@@ -128,7 +128,7 @@ def shuffled_control():
     specs = [s for s in (HOME, "mopg7:test") if s in control]
     label = {HOME: "PanoraDent test", "mopg7:test": "MOPG-7 test"}
     fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.7), sharey=True)
-    for ax, metric, title in zip(axes, ("balanced_accuracy", "macro_f1"), ("A  Balanced accuracy", "B  Macro-F1")):
+    for ax, metric, title in zip(axes, ("balanced_accuracy", "macro_f1"), ("a  Balanced accuracy", "b  Macro-F1")):
         style(ax)
         ticks, y = [], 0
         for spec in specs:

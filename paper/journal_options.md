@@ -1,5 +1,66 @@
 # Journal options
 
+## Current choice: fastest and free
+
+The author asked for the fastest free route, with the dentist as second author. Updated on 15 December 2026. Nothing has been sent anywhere.
+
+1. **Post a preprint** on Research Square, or on arXiv if an endorser is available. It can be public within days, but it is not peer reviewed.
+2. **Submit to the Journal of Imaging Informatics in Medicine (JIIM)** by the free subscription route. Among accepted papers measured here, the median was 86 days to acceptance and 106 days to PubMed. Only accepted papers were counted, so this is not a promise.
+
+If JIIM rejects the paper, Oral Radiology is the next free option.
+
+A preprint does not replace a journal paper. Check whether the institution counts it. It is also permanent and shows the authors' names, which weakens the journal's double-blind review, although JIIM allows preprints.
+
+### JIIM requirements
+
+| Item | Rule |
+|---|---|
+| Article type | Hypothesis-driven research: Abstract, Introduction, Materials and Methods, Results, Discussion, Conclusions |
+| Word limit | No limit found for the main text, figures, tables or references |
+| Abstract | 150 to 250 words; no set headings found |
+| Keywords | 4 to 6 |
+| Files | Word; one full version with authors and one blinded version |
+| Title page | Authors, affiliations, corresponding email, acknowledgements, and the statements on funding and competing interests; missing required statements mean the submission is returned |
+| Headings | At most three levels |
+| References | Numbered in order of citation, all authors listed, journal names abbreviated |
+| Figures | Separate files; EPS preferred for vector art; parts labelled a, b, c |
+| Preprint | Allowed; server, DOI and licence must be disclosed |
+| AI tools | Cannot be authors; use must be documented in Methods, except copy editing of human-written text |
+| Ethics | If approval was not required, the manuscript must say so |
+| Data and code | Publisher's general text lists availability statements; no journal-specific duty to open the code found |
+
+### Preprint servers
+
+| | Research Square | arXiv | medRxiv | Preprints.org |
+|---|---|---|---|---|
+| Cost | Free | Not checked | Free, seen only in a search extract | Not verified |
+| Time to post | 24 to 48 hours in its help centre; 72 business hours in its policy | Announced Sunday to Thursday after moderation; may be held | Not verified | Not verified |
+| Barrier | Screening of ethics, consent and competing interest statements | New authors need a personal endorsement, or an institutional email plus an earlier arXiv paper in the same domain | Ethics information asked for; site refused access | Site refused access |
+| Identifier | DOI | arXiv identifier and DOI | Not verified | Not verified |
+| Licence | CC BY 4.0 only | Several, cannot be changed later | Not verified | Not verified |
+| AI tools | Must be documented in Methods | Significant use must be reported; authors are responsible for all content | Not verified | Not verified |
+
+Research Square is the simplest for a first-time author. On arXiv the likely category is eess.IV or cs.CV. Post on one server only: Research Square discourages posting on several.
+
+### Files to submit
+
+- `word/jiim_title_page.docx`: title page with the statements, to be completed
+- `word/jiim_blinded_manuscript.docx`: manuscript without author details
+- `word/manuscript.docx`: full version with both authors, also for the preprint
+- `figures/*.eps`: figures; rename to Fig1.eps, Fig2.eps and Fig3.eps
+
+### Before sending
+
+- [ ] Both authors have read, checked and revised the whole manuscript, including the references
+- [ ] The dentist meets all four ICMJE criteria and has approved the final version
+- [ ] Every [TODO] is resolved
+- [ ] The institution has answered the ethics question
+- [ ] Both authors agree to the preprint and its licence
+
+### Sources for this section
+
+[JIIM guidelines](https://link.springer.com/journal/10278/submission-guidelines), [Research Square policy](https://www.researchsquare.com/legal/editorial), [Research Square posting time](https://support.researchsquare.com/support/solutions/articles/6000271860-how-long-will-it-take-for-my-preprint-to-be-posted-), [arXiv endorsement change](https://blog.arxiv.org/2026/01/21/attention-authors-updated-endorsement-policy/), [arXiv schedule](https://info.arxiv.org/help/availability.html), [arXiv policy on AI tools](https://info.arxiv.org/help/moderation/index.html), [medRxiv FAQ](https://medrxiv.org/about/FAQ)
+
 ## Reputation, chance of acceptance and speed
 
 Added on 15 December 2026 to answer the question: which good journal has a high acceptance rate and is fast?
@@ -26,7 +87,7 @@ Added on 15 December 2026 to answer the question: which good journal has a high 
 - **Quartiles** are left out, because SCImago refused automated access. Check them, and SINTA if the institution requires it, by hand.
 - All open access titles in the table are listed in DOAJ. The two subscription titles are published by Springer and indexed in Scopus and SCIE.
 
-### Recommendation
+### Earlier recommendation, before speed and cost were set as priorities
 
 1. **Oral Radiology** is the best balance: the right readers, a regular outlet for this topic, about 3.5 months to acceptance, and free.
 2. **Journal of Imaging Informatics in Medicine** is as fast or faster, also free, and has a higher impact factor. It needs a blinded manuscript, and reviewers are likely to look harder at the methods.
