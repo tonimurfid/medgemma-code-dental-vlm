@@ -67,6 +67,16 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("panoradent.zip", call)
         self.assertNotIn("dentalopg.zip", call)
 
+    def test_cnn_pulls_training_set_and_default_external_sets(self):
+        module = load()
+        storage = module.Storage.__new__(module.Storage)
+        with mock.patch.object(module, "rclone") as rclone:
+            storage.pull("cnn", ["--seed", "43"])
+        call = rclone.call_args_list[0].args
+        for name in ("panoradent", "mopg7", "dentalopg"):
+            self.assertIn(f"{name}.zip", call)
+        self.assertNotIn("dentex.zip", call)
+
 
 if __name__ == "__main__":
     unittest.main()
